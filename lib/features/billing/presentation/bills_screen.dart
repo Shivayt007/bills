@@ -1,9 +1,12 @@
+import '../../column_box/data/column_box_repository.dart';
+import '../../column_box/presentation/column_box_invoice_screen.dart';
+import '../domain/billing_calculator.dart';
+import 'bill_navigation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common.dart';
-import 'bill_detail_screen.dart';
 import '../../custom_bills/presentation/custom_bill_screen.dart';
 import '../../column_box/presentation/column_box_bills_list_screen.dart';
 
@@ -14,34 +17,53 @@ class BillsScreen extends ConsumerStatefulWidget {
 
 class _BillsScreenState extends ConsumerState<BillsScreen> {
   final search = TextEditingController();
-  String filter = 'Open';
+  String filter = 'Open',kind='Rental';
   @override void dispose() { search.dispose(); super.dispose(); }
 
   @override Widget build(BuildContext context) {
-    final bills = ref.watch(hydratedBillsProvider);
+    final rental=ref.watch(billsProvider);
+    final custom=ref.watch(customBillsProvider);
+    final boxes=ref.watch(columnBoxBillsProvider);
+    final bills=<Map<String,dynamic>>[
+      if(kind=='All' || kind=='Rental') ...ref.watch(hydratedBillsProvider),
+      if(kind=='All' || kind=='Custom')
+        for(final b in custom.asData?.value??const <Map<String,dynamic>>[])
+          if(b['converted_to_professional']!=true)
+            {...b,'_kind':'Custom','pending':moneyRound((customBillTotal(b)-
+              (b['payments'] as List? ?? []).fold<double>(0,(v,p)=>v+((p['amount'] as num?)??0))).clamp(0,double.infinity))},
+      if(kind=='All' || kind=='Column')
+        for(final b in boxes.asData?.value??[])
+          {'_kind':'Column','bill_no':b.invoiceNo,'id':b.id,'name':b.customerName,
+           'mobile':b.phone,'place':b.place,'created_at':b.createdAt,'pending':b.balanceDue,'status':b.status},
+    ];
+    final sources=[if(kind=='All'||kind=='Rental')rental,
+      if(kind=='All'||kind=='Custom')custom,if(kind=='All'||kind=='Column')boxes];
     final query = search.text.toLowerCase();
     final rows = bills.where((bill) {
       final status = bill['status'] == 'closed' ? 'Closed' : 'Open';
-      return (filter == 'All' || filter == status) &&
+      return (filter == 'All' || filter == status || (filter=='Pending'&&bill['pending']>0) || (filter=='Paid'&&bill['pending']==0)) &&
         '${bill['bill_no']} ${bill['name']} ${bill['mobile']} ${bill['place']}'
           .toLowerCase().contains(query);
     }).toList()..sort((a, b) => '${b['created_at'] ?? ''}'.compareTo('${a['created_at'] ?? ''}'));
     return Scaffold(
-      appBar: AppBar(title: const Text('Rental bills'), actions: [
+      appBar: AppBar(title: const Text('Bills'), actions: [
         PopupMenuButton<String>(tooltip:'Other bills', icon:const Icon(Icons.folder_open_outlined),
           onSelected:(type)=>Navigator.push(context,MaterialPageRoute(builder:(_)=>type=='custom'
             ? const CustomBillScreen() : const ColumnBoxBillsListScreen())),
           itemBuilder:(_)=>const [
             PopupMenuItem(value:'custom',child:Text('Custom bills')),
             PopupMenuItem(value:'column',child:Text('Column box bills'))]),
-        IconButton(tooltip: 'Refresh bills', onPressed: () { ref.invalidate(billsProvider); },
+        IconButton(tooltip: 'Refresh bills', onPressed: () { ref.invalidate(billsProvider); ref.invalidate(customBillsProvider); ref.invalidate(columnBoxBillsProvider); },
           icon: const Icon(Icons.refresh_outlined)),
       ]),
       body: AppPageWidth(child: Column(children: [
         Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 12), child: Column(
           crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('FIND A BILL', style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              color: AppPalette.of(context).accent, letterSpacing: 1.2, fontWeight: FontWeight.w800)),
+            Row(children:[for(final k in ['All','Rental','Custom','Column'])
+              Expanded(child:TextButton(onPressed:()=>setState((){kind=k;filter=k=='Rental'?'Open':'All';}),
+                style:TextButton.styleFrom(padding:const EdgeInsets.symmetric(horizontal:2),
+                  backgroundColor:k==kind?AppPalette.of(context).subtle:null),
+                child:FittedBox(child:Text(k,style:TextStyle(fontWeight:k==kind?FontWeight.w900:FontWeight.w500))))) ]),
             const SizedBox(height: AppSpace.xs),
             TextField(controller: search, onChanged: (_) => setState(() {}),
               textInputAction: TextInputAction.search,
@@ -54,7 +76,7 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
               ),
             const SizedBox(height: AppSpace.sm),
             SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
-              for (final item in ['Open', 'Closed', 'All']) Padding(
+              for (final item in ['All', 'Pending','Paid',if(kind=='Rental') ...['Open','Closed']]) Padding(
                 padding: const EdgeInsets.only(right: AppSpace.xs),
                 child: ChoiceChip(label: Text(item), selected: filter == item,
                   onSelected: (_) => setState(() => filter = item))),
@@ -63,15 +85,22 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
             Text('${rows.length} ${rows.length == 1 ? 'bill' : 'bills'}',
               style: Theme.of(context).textTheme.bodySmall),
           ])),
-        Expanded(child: rows.isEmpty
+        Expanded(child: sources.any((v)=>v.hasError)?const Center(child:Text('Could not load bills. Tap refresh.')):
+          sources.any((v)=>v.isLoading)?const Center(child:CircularProgressIndicator()):rows.isEmpty
           ? const Center(child: EmptyState(title: 'No matching bills',
               description: 'Try another search or filter, or create a rental bill.'))
           : ListView.separated(key: ValueKey(filter),
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 110),
               itemCount: rows.length,
               itemBuilder: (context, index) => _BillRow(bill: rows[index],
-                onTap: () => Navigator.push(context, MaterialPageRoute(
-                  builder: (_) => BillDetailScreen(billNo: '${rows[index]['bill_no']}')))),
+                onTap: () {
+                  final b=rows[index];
+                  if(b['_kind']=='Column'){
+                    Navigator.push(context,MaterialPageRoute(builder:(_)=>ColumnBoxInvoiceScreen(billId:b['id'])));
+                  }else{
+                    openBill(context,'${b['bill_no']}',isCustom:b['_kind']=='Custom');
+                  }
+                }),
               separatorBuilder: (_, _) => const SizedBox(height: AppSpace.xs))),
       ])),
     );
@@ -99,7 +128,7 @@ class _BillRow extends StatelessWidget {
               Text(display, maxLines: 1, overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: AppSpace.xxs),
-              Text('Bill #${bill['bill_no']} · ${bill['place'] ?? '—'}',
+              Text('${bill['_kind']??'Rental'} #${bill['bill_no']} · ${bill['place'] ?? '—'}',
                 maxLines: 1, overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.bodySmall),
             ])),
@@ -109,7 +138,7 @@ class _BillRow extends StatelessWidget {
                 style: TextStyle(fontWeight: FontWeight.w900,
                   color: closed ? AppPalette.of(context).muted : AppPalette.of(context).danger)),
               const SizedBox(height: AppSpace.xxs),
-              StatusPill(label: closed ? 'CLOSED' : 'OPEN',
+              StatusPill(label: closed ? 'CLOSED' : bill['pending']==0?'PAID':'OPEN',
                 color: closed ? AppColors.gray : AppColors.green),
             ]),
           ]),

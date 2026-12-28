@@ -94,7 +94,7 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
         if (['bill_no', 'name'].contains(key) && value.isEmpty) return 'Required';
         if (number && value.isNotEmpty) {
           final parsed = decimal ? double.tryParse(value) : int.tryParse(value);
-          if (parsed == null || parsed < 0) return 'Enter a valid number';
+          if (parsed == null || !parsed.isFinite || parsed < 0) return 'Enter a valid number';
         }
         return null;
       },
@@ -267,13 +267,28 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
         content: Text('Check the highlighted bill details before continuing.')));
       return;
     }
+    final warnings=<String>[];
+    if(!editing){
+      final stock=ref.read(inventoryProvider).asData?.value;
+      final active=ref.read(hydratedBillsProvider).where((b)=>b['status']!='closed');
+      if(stock==null||ref.read(billsProvider).asData==null){
+        warnings.add('Inventory could not be verified');
+      }else{
+        for(final spec in materialCatalog){
+          final qty=int.tryParse(c[spec.quantityField]!.text)??0;
+          final total=stock.where((r)=>r['item']==spec.key).firstOrNull?['stock_qty'] as num?;
+          final out=active.fold<int>(0,(v,b)=>v+(b['balance_qty'][spec.key] as int));
+          if(qty>0&&(total==null||qty>total-out))warnings.add('${spec.label} · ${total==null?'stock unknown':'${total-out} available'}');
+        }
+      }
+    }
     final total = estimatedFirstCycle;
     final confirm = await showModalBottomSheet<bool>(context: context,
       showDragHandle: true,isScrollControlled: true,
       builder: (sheet) => SafeArea(child: Padding(
         padding: EdgeInsets.fromLTRB(22,10,22,
           MediaQuery.viewInsetsOf(sheet).bottom + 24),
-        child: Column(mainAxisSize: MainAxisSize.min,
+        child: SingleChildScrollView(child:Column(mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,children: [
             Text(editing ? 'Review changes' : 'Review rental bill',
               style: Theme.of(sheet).textTheme.headlineMedium),
@@ -286,12 +301,13 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
             Text('Estimated first cycle: ${moneyLabel(total)}',
               style: Theme.of(sheet).textTheme.titleLarge),
             const SizedBox(height: 13),
+            if(warnings.isNotEmpty)Text(warnings.join('\n'),style:TextStyle(color:AppPalette.of(sheet).danger)),
             Text('Payments, returns and additions stay attached to the bill when editing.',
               style: Theme.of(sheet).textTheme.bodySmall),
             const SizedBox(height: 20),
             GlassPillButton(label: editing ? 'Save changes' : 'Create bill',
               icon: Icons.check,onPressed: () => Navigator.pop(sheet,true)),
-          ]))));
+          ])))));
     if (confirm == true && mounted) await save();
   }
 

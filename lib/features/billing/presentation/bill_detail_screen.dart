@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants.dart';
 import '../../../core/providers.dart';
@@ -194,6 +195,14 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
                   label:const Text('Customer statement')),
               ]),
               const SizedBox(height:14),
+              OutlinedButton.icon(icon:const Icon(Icons.local_shipping_outlined),
+                onPressed:()=>_shareMovement(b,false,b['start_date'],[
+                  for(final item in materialCatalog)if(billQuantities(b)[item.key]!>0)
+                    '${item.label}: ${billQuantities(b)[item.key]}',
+                  for(final item in woodCatalog)if(parseWoodSizes(b[item.key]).isNotEmpty)
+                    '${item.label}: ${woodToText(parseWoodSizes(b[item.key]))}',
+                ]),label:const Text('Share initial issue slip')),
+              const SizedBox(height:14),
               _designCard('Current cycle rent',Icons.layers_outlined,[
                 Text(active == null ? 'No active cycle' :
                   '${displayDate(active['start_date'])} – ${displayDate(active['end_date'])}  ·  Cycle ${active['index']}',
@@ -384,6 +393,13 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
     return Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Row(crossAxisAlignment:CrossAxisAlignment.start,children:[CircleAvatar(radius:24,backgroundColor:const Color(0xffcfe6f7),child:Text(name.isEmpty?'S':name[0].toUpperCase(),style:const TextStyle(color:navy,fontWeight:FontWeight.w900,fontSize:24))),const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(name,style:TextStyle(fontWeight:FontWeight.w900,fontSize:22,color:AppPalette.of(context).ink)),Text('${b['mobile']??'—'}',style:const TextStyle(fontWeight:FontWeight.w700)),Text('${b['place']??'—'}')])),const SizedBox(width:6),Container(padding:const EdgeInsets.symmetric(horizontal:10,vertical:7),decoration:BoxDecoration(color:closed?const Color(0xffe4eaf0):const Color(0xffbef2c4),borderRadius:BorderRadius.circular(12)),child:Text(closed?'CLOSED':'OPEN',style:TextStyle(color:closed?navy:const Color(0xff115c24),fontWeight:FontWeight.w900,fontSize:12)))]),const SizedBox(height:10),Text('Started ${displayDate(b['start_date'])} · ${b['cycle_days']??30}-day cycle',style:TextStyle(color:AppPalette.of(context).muted,fontSize:12))])));
   }
   Widget _quantityRow(String label,Object value)=>Padding(padding:const EdgeInsets.symmetric(vertical:7),child:Row(children:[Expanded(child:Text(label)),Text('$value',style:const TextStyle(fontWeight:FontWeight.w700))]));
+  Future<void> _shareMovement(Map bill,bool returned,Object? date,List<String> items)async{
+    final text=['S.A Traders',returned?'RETURN CHALLAN':'ISSUE CHALLAN',
+      "Bill #${bill['bill_no']} · ${displayDate(date)}","${bill['name']} · ${bill['place']??''}",
+      ...items,'Material record only · Not final bill'].join('\n');
+    await SharePlus.instance.share(ShareParams(text:text));
+  }
+
   Widget _historyCard(BuildContext context,WidgetRef ref,Map<String,dynamic> bill,
       Map entry,{required bool isReturn,required int originalIndex}){
     final items=(entry['items'] as Map?)??const {};
@@ -393,11 +409,13 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
     for(final spec in woodCatalog){final raw=wood[spec.key];if(raw is Map&&raw.isNotEmpty){final normalized=raw.map<String,int>((key,value)=>MapEntry('$key',(value as num).toInt()));parts.add('${spec.label}: ${woodToText(normalized)}');}}
     final change=materialEventRentChange(bill,isReturn:isReturn,originalIndex:originalIndex);
     return Card(margin:const EdgeInsets.only(bottom:9),child:Padding(padding:const EdgeInsets.all(15),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Row(children:[Expanded(child:Text('${isReturn?'Returned':'Added'} · ${displayDate(entry['date'])} · From cycle #${entry['effective_from_cycle']??'—'}${entry['return_group_id']!=null?' · Linked return':''}',style:const TextStyle(fontWeight:FontWeight.w800))),IconButton(tooltip:isReturn?'Edit return':'Edit addition',
-      onPressed:()=>_editHistory(context,ref,entry,originalIndex,isReturn),
+      onPressed:bill['settlement']!=null?null:()=>_editHistory(context,ref,entry,originalIndex,isReturn),
       icon:const Icon(Icons.edit_outlined)),
       IconButton(tooltip:isReturn?'Delete return':'Delete addition',
-      onPressed:()=>_deleteHistory(context,ref,entry,originalIndex,isReturn),
+      onPressed:bill['settlement']!=null?null:()=>_deleteHistory(context,ref,entry,originalIndex,isReturn),
       icon:Icon(Icons.delete_outline,color:AppPalette.of(context).danger))]),Text(parts.isEmpty?'No material quantities':parts.join('  •  ')),
+      TextButton.icon(onPressed:()=>_shareMovement(bill,isReturn,entry['date'],parts),
+        icon:const Icon(Icons.share_outlined),label:Text(isReturn?'Share return slip':'Share issue slip')),
       if(change!=null && change!=0) Padding(padding:const EdgeInsets.only(top:6),
         child:Text('Cycle rent change from #${entry['effective_from_cycle']}: ${change>0?'+':'−'}${_money(change.abs())} per cycle',
           style:TextStyle(color:change<0?AppPalette.of(context).positive:

@@ -180,3 +180,9 @@ These are **proposed follow-ups, not shipped features or release promises**. Upd
 
 - Closure now checks outstanding wood, materials and balances. Confirm a completed external refund for a deposit before password confirmation. The embedded settlement records date, paid and deposit_refunded. No funds move automatically. Deposit offset is deferred.
 - Inventory saves compare against the loaded snapshot and record before/after quantities with adjustment reason, date and user. Reload after concurrent changes. Restore requires admin and a recovery export. See setup for proposed Firebase roles.
+
+### 2.1.0 (30) · Unified bills
+- Bills opens rental records first. All, Rental, Custom and Column selectors share search and payment filters. Home links to customer payments and inventory.
+- New rental review warns about unverified or insufficient catalog stock. This is an advisory check for the six piece-count items. Wood remains size-based.
+- Materials can share a text issue slip for the initial load and a text slip for each addition or return. These reflect the bill history and are separate from numbered transport documents. A grouped return has one slip per bill allocation.
+- Added narrow navigation, customer-ledger and cash-book widget tests. Device, live Firebase and rules verification remain separate.

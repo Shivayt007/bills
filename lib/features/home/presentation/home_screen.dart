@@ -23,7 +23,7 @@ class HomeScreen extends ConsumerWidget {
     final paid=active.fold<double>(0,(v,b)=>v+(b['total_paid'] as num).toDouble());
     final pending=active.fold<double>(0,(v,b)=>v+(b['pending'] as num).toDouble());
     final today=shopDay();
-    final todayKey=dateKey(today);
+
     final reminderRows=active.map((b)=><String,dynamic>{
       'billNo':'${b['bill_no']}','name':b['name']??'Customer',
       'start':b['start_date']??'','paid':b['total_paid'],
@@ -69,7 +69,12 @@ class HomeScreen extends ConsumerWidget {
                 icon:Icons.calendar_today_outlined,tint:p.warning,onTap:openAlerts)),
             ]);
           }),
-          const SizedBox(height:23),
+          const SizedBox(height:12),
+          Wrap(spacing:8,runSpacing:6,children:[
+            ActionChip(avatar:const Icon(Icons.payments_outlined,size:18),label:const Text('Customer payments'),onPressed:()=>onNavigate(2)),
+            ActionChip(avatar:const Icon(Icons.inventory_2_outlined,size:18),label:const Text('Stock'),onPressed:()=>onNavigate(3)),
+          ]),
+          const SizedBox(height:18),
           Row(children:[Expanded(child:Text('Recent Bills',
             style:Theme.of(context).textTheme.titleLarge)),
             TextButton(onPressed:()=>onNavigate(1),child:const Text('View all'))]),
