@@ -26,7 +26,6 @@ class BillDetailScreen extends ConsumerStatefulWidget {
 class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
   String _money(num value)=>NumberFormat.currency(locale:'en_IN',symbol:'₹',decimalDigits:value%1==0?0:2).format(value);
   String get billNo => widget.billNo;
-  int tab = 0, activity = 0;
   static const navy = Color(0xff061d3b), emerald = Color(0xff009f65);
   @override
   Widget build(BuildContext context) {
@@ -64,8 +63,8 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
     final p = AppPalette.of(context);
     return Scaffold(
       appBar: AppBar(title: Text('Bill #$billNo'), actions: [
-        IconButton(tooltip: 'View invoice', onPressed: () => _invoice(context,b),
-          icon: const Icon(Icons.description_outlined)),
+        TextButton(onPressed: () => _invoice(context,b),
+          child: const Text('Invoice')),
         PopupMenuButton<String>(tooltip:'Bill options',onSelected:(choice) async {
           if(choice=='edit') {
             final updated=await Navigator.push<bool>(context,MaterialPageRoute(
@@ -82,135 +81,176 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
           const PopupMenuItem(value:'delete',child:Text('Delete bill')),
         ]),
       ]),
-      body: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720),
-        child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 28), children: [
-          Container(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-            decoration: BoxDecoration(color: p.subtle, borderRadius: BorderRadius.circular(16)),
-            child: Text('${b['status']=='closed'?'● CLOSED':'● OPEN'}  ·  Cycle ${b['current_cycle_index']??0}',
-              style: TextStyle(color:p.accent,fontWeight:FontWeight.w800))),
-          const SizedBox(height: 14),
-          Container(padding: const EdgeInsets.all(22),
-            decoration: BoxDecoration(color: AppColors.teal,
-              borderRadius: BorderRadius.circular(AppRadius.hero)),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('Amount due',style:TextStyle(color:Colors.white70,fontSize:16)),
-              const SizedBox(height:5),
-              FittedBox(fit:BoxFit.scaleDown,child:Text(_money(b['pending'] as num),
-                style:const TextStyle(color:Colors.white,fontSize:42,fontWeight:FontWeight.w900))),
-              const SizedBox(height:10),
-              Text('Total ${_money(b['total_due'] as num)}  ·  Paid ${_money(b['total_paid'] as num)}',
-                style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w700)),
-              const SizedBox(height:10),
-              Text(pendingCycles.isEmpty ? 'All started cycles paid' :
-                '${pendingCycles.length} ${pendingCycles.length==1?'cycle':'cycles'} pending',
-                style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w800)),
-              if(pendingCycles.isNotEmpty) Text(
-                'Oldest: Cycle #${pendingCycles.first.index} · '
-                '${displayDate(pendingCycles.first.cycle['start_date'])} – '
-                '${displayDate(pendingCycles.first.cycle['end_date'])} · '
-                '${_money(pendingCycles.first.pending)}',
-                style:const TextStyle(color:Colors.white70)),
-              if ((b['advance_locked'] as num? ?? 0)>0) Padding(
-                padding:const EdgeInsets.only(top:7),
-                child:Text('Advance deposit ${_money(b['advance_locked'] as num)}',
-                  style:const TextStyle(color:Colors.white70))),
+
+      body: SafeArea(top: false, child: Center(child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 720),
+        child: DefaultTabController(length: 4, child: Column(children: [
+          Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+            child: Row(children: [
+              Expanded(child: Text('${b['name'] ?? 'Customer'}',
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.titleMedium)),
+              const SizedBox(width: 8),
+              Text(b['status'] == 'closed' ? 'Closed' : 'Open',
+                style: TextStyle(color: p.accent, fontWeight: FontWeight.bold)),
             ])),
-          const SizedBox(height:14),
-          _designCard('Pending cycles',Icons.pending_actions_outlined,[
-            if(pendingCycles.isEmpty) const Text('No pending rental cycles')
-            else ...pendingCycles.map((view)=>_pendingCycleLine(view,b,cycles)),
-            if(overview.unallocatedCredit>0) Padding(
-              padding:const EdgeInsets.only(top:10),
-              child:Text('${_money(overview.unallocatedCredit)} in payments could not be assigned to a cycle. Review payment history.',
-                style:TextStyle(color:p.warning,fontWeight:FontWeight.w700))),
-          ]),
-          const SizedBox(height:14),
-          _designCard('Quick actions',Icons.bolt_outlined,[
-            Wrap(spacing:8,runSpacing:8,children:[
-              FilledButton.icon(onPressed:()=>_recordPayment(context,ref,b,cycles,
-                  selectedCycle:pendingCycles.firstOrNull?.cycle),
-                icon:const Icon(Icons.payments_outlined),label:const Text('Record payment')),
-              OutlinedButton.icon(onPressed:()=>_materialChange(context,ref,b,isReturn:true),
-                icon:const Icon(Icons.keyboard_return),label:const Text('Record return')),
-              OutlinedButton.icon(onPressed:()=>_materialChange(context,ref,b,isReturn:false),
-                icon:const Icon(Icons.add),label:const Text('Add material')),
-              OutlinedButton.icon(onPressed:()=>_invoice(context,b),
-                icon:const Icon(Icons.share_outlined),label:const Text('View / share invoice')),
-            ]),
-          ]),
-          const SizedBox(height:14),
-          _designCard('Rental cycles',Icons.calendar_month_outlined,[
-            if (cycles.isEmpty) const Text('No rental cycles yet')
-            else ...overview.cycles.map((view)=>_cycle(view,b,cycles)),
-            if(b['status']!='closed') Padding(padding:const EdgeInsets.only(top:12),
-              child:OutlinedButton.icon(onPressed:()=>_invoice(context,b,cycles.length+1),
-                icon:const Icon(Icons.calendar_today_outlined),
-                label:const Text('Preview upcoming cycle invoice'))),
-          ]),
-          const SizedBox(height:14),
-          _designCard('Customer details',Icons.person_outline,[
-            _pair('Name','${b['name']??'—'}'),
-            _pair('Mobile','${b['mobile']??'—'}'),
-            _pair('Place','${b['place']??'—'}'),
-            Divider(color:p.border,height:24),
-            Wrap(spacing:24,runSpacing:8,children:[
-              Text('Start  ${displayDate(b['start_date'])}',style:const TextStyle(fontWeight:FontWeight.w700)),
-              Text('Cycle  ${b['cycle_days']??30} days',style:const TextStyle(fontWeight:FontWeight.w700)),
-            ]),
-          ]),
-          const SizedBox(height:14),
-          _designCard('Customer account',Icons.people_outline,[
-            Text('${customerBills.length} open bills · ${_money(customerPending)} combined pending',
-              style:Theme.of(context).textTheme.titleMedium),
-            ExpansionTile(tilePadding:EdgeInsets.zero,
-              title:const Text('View customer bills'),children:[
-                for(final row in customerBills) ListTile(
-                  contentPadding:EdgeInsets.zero,
-                  title:Text('Bill #${row.billNo} · ${_money((row.bill['pending'] as num?)??0)} pending'),
-                  subtitle:Text('${displayDate(row.bill['start_date'])} · ${row.bill['place']??'—'}'),
-                  trailing:row.billNo==billNo ? const Text('Current') :
-                    const Icon(Icons.chevron_right),
-                  onTap:row.billNo==billNo ? null : ()=>Navigator.push(context,
-                    MaterialPageRoute(builder:(_)=>BillDetailScreen(billNo:row.billNo)))),
+          TabBar(
+            labelPadding: EdgeInsets.symmetric(horizontal: 3),
+            indicatorSize: TabBarIndicatorSize.tab,
+            tabs: [
+              for (final label in ['Summary', 'Cycles', 'Materials', 'Payments'])
+                Tab(child: FittedBox(fit: BoxFit.scaleDown, child: Text(label))),
+            ],
+          ),
+          Expanded(child: TabBarView(children: [
+            _section('summary', [
+              Container(padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(color: AppColors.teal,
+                  borderRadius: BorderRadius.circular(AppRadius.hero)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text('Amount due',style:TextStyle(color:Colors.white70,fontSize:16)),
+                  if (active != null) Text('Cycle #${active['index']} · ${displayDate(active['start_date'])} – ${displayDate(active['end_date'])}',
+                    style: const TextStyle(color: Colors.white70)),
+                  const SizedBox(height:5),
+                  FittedBox(fit:BoxFit.scaleDown,child:Text(_money(b['pending'] as num),
+                    style:const TextStyle(color:Colors.white,fontSize:42,fontWeight:FontWeight.w900))),
+                  const SizedBox(height:10),
+                  Text('Total ${_money(b['total_due'] as num)}  ·  Paid ${_money(b['total_paid'] as num)}',
+                    style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w700)),
+                  const SizedBox(height:10),
+                  Text(cycles.isEmpty ? 'No rental cycles yet' : pendingCycles.isEmpty ? 'All started cycles paid' :
+                    '${pendingCycles.length} ${pendingCycles.length==1?'cycle':'cycles'} pending',
+                    style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w800)),
+                  if(pendingCycles.isNotEmpty) Text(
+                    'Oldest: Cycle #${pendingCycles.first.index} · '
+                    '${displayDate(pendingCycles.first.cycle['start_date'])} – '
+                    '${displayDate(pendingCycles.first.cycle['end_date'])} · '
+                    '${_money(pendingCycles.first.pending)}',
+                    style:const TextStyle(color:Colors.white70)),
+                  if ((b['advance_locked'] as num? ?? 0)>0) Padding(
+                    padding:const EdgeInsets.only(top:7),
+                    child:Text('Advance deposit ${_money(b['advance_locked'] as num)}',
+                      style:const TextStyle(color:Colors.white70))),
+                ])),
+              const SizedBox(height:14),
+              _paymentButton(b, cycles, pendingCycles),
+              const SizedBox(height:14),
+              _designCard('Customer details',Icons.person_outline,[
+                _pair('Name','${b['name']??'—'}'),
+                _pair('Mobile','${b['mobile']??'—'}'),
+                _pair('Place','${b['place']??'—'}'),
+                Divider(color:p.border,height:24),
+                Wrap(spacing:24,runSpacing:8,children:[
+                  Text('Start  ${displayDate(b['start_date'])}',style:const TextStyle(fontWeight:FontWeight.w700)),
+                  Text('Cycle  ${b['cycle_days']??30} days',style:const TextStyle(fontWeight:FontWeight.w700)),
+                ]),
               ]),
-            OutlinedButton.icon(onPressed:()=>Navigator.push(context,MaterialPageRoute(
-              builder:(_)=>CustomerMaterialStatementScreen(customerBill:b))),
-              icon:const Icon(Icons.table_chart_outlined),
-              label:const Text('View & share material statement')),
-          ]),
-          const SizedBox(height:14),
-          _designCard('Current cycle rent',Icons.layers_outlined,[
-            Text(active == null ? 'No active cycle' :
-              '${displayDate(active['start_date'])} – ${displayDate(active['end_date'])}  ·  Cycle ${active['index']}',
-              style:Theme.of(context).textTheme.bodySmall),
-            const SizedBox(height:12),
-            if (active != null) ..._rentRows(b,active),
-          ]),
-          const SizedBox(height:14),
-          _designCard('Payment history',Icons.account_balance_wallet_outlined,[
-            if (payments.isEmpty) const Text('No payments recorded')
-            else ...payments.asMap().entries.toList().reversed.map((item) {
-              final payment=item.value;
-              return ListTile(contentPadding:EdgeInsets.zero,
-                title:Text(_money(payment['amount'] as num? ?? 0),
-                  style:TextStyle(color:p.positive,fontWeight:FontWeight.w800)),
-                subtitle:Text('${displayDate(payment['payment_date']??payment['date'])} · ${payment['method']??'Cash'}'),
-                trailing:Row(mainAxisSize:MainAxisSize.min,children:[
-                  IconButton(tooltip:'Edit payment',onPressed:()=>_editPayment(context,ref,payment,item.key),
-                    icon:const Icon(Icons.edit_outlined)),
-                  IconButton(tooltip:'Delete payment',onPressed:()=>_deletePayment(context,ref,payment,item.key),
-                    icon:Icon(Icons.delete_outline,color:p.danger)),
+              const SizedBox(height:14),
+              _designCard('Customer account',Icons.people_outline,[
+                Text('${customerBills.length} open bills · ${_money(customerPending)} combined pending',
+                  style:Theme.of(context).textTheme.titleMedium),
+                ExpansionTile(tilePadding:EdgeInsets.zero,
+                  title:const Text('View customer bills'),children:[
+                    for(final row in customerBills) ListTile(
+                      contentPadding:EdgeInsets.zero,
+                      title:Text('Bill #${row.billNo} · ${_money((row.bill['pending'] as num?)??0)} pending'),
+                      subtitle:Text('${displayDate(row.bill['start_date'])} · ${row.bill['place']??'—'}'),
+                      trailing:row.billNo==billNo ? const Text('Current') :
+                        const Icon(Icons.chevron_right),
+                      onTap:row.billNo==billNo ? null : ()=>Navigator.push(context,
+                        MaterialPageRoute(builder:(_)=>BillDetailScreen(billNo:row.billNo)))),
+                  ]),
+              ]),
+            ]),
+            _section('cycles', [
+              _designCard('Rental cycles',Icons.calendar_month_outlined,[
+                if (cycles.isEmpty) const Text('No rental cycles yet')
+                else ...overview.cycles.map((view)=>_cycle(view,b,cycles)),
+                if(b['status']!='closed') Padding(padding:const EdgeInsets.only(top:12),
+                  child:OutlinedButton.icon(onPressed:()=>_invoice(context,b,cycles.length+1),
+                    icon:const Icon(Icons.calendar_today_outlined),
+                    label:const Text('Next cycle invoice'))),
+              ]),
+            ]),
+            _section('materials', [
+              FilledButton.icon(
+                onPressed: () => _materialChange(context, ref, b, isReturn: true),
+                icon: const Icon(Icons.keyboard_return),
+                label: const Text('Record return')),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: () => _materialChange(context, ref, b, isReturn: false),
+                icon: const Icon(Icons.add), label: const Text('Add material')),
+              const SizedBox(height: 14),
+              _designCard('With customer', Icons.inventory_2_outlined, [
+                for (final item in materialCatalog)
+                  _pair(item.label, '${b['balance_qty'][item.key]}'),
+                for (final item in woodCatalog)
+                  _pair(item.label, woodToText(b['balance_wood'][item.key])),
+                const Divider(height: 24),
+                OutlinedButton.icon(onPressed:()=>Navigator.push(context,MaterialPageRoute(
+                  builder:(_)=>CustomerMaterialStatementScreen(customerBill:b))),
+                  icon:const Icon(Icons.table_chart_outlined),
+                  label:const Text('Customer statement')),
+              ]),
+              const SizedBox(height:14),
+              _designCard('Current cycle rent',Icons.layers_outlined,[
+                Text(active == null ? 'No active cycle' :
+                  '${displayDate(active['start_date'])} – ${displayDate(active['end_date'])}  ·  Cycle ${active['index']}',
+                  style:Theme.of(context).textTheme.bodySmall),
+                const SizedBox(height:12),
+                if (active != null) ..._rentRows(b,active),
+              ]),
+              const SizedBox(height:14),
+              _designCard('Material activity',Icons.history_outlined,[
+                if(materialEvents.isEmpty) const Text('No returns or additions recorded')
+                else ...materialEvents.map((event)=>_historyCard(context,ref,b,event.entry,
+                  isReturn:event.isReturn,originalIndex:event.index)),
+              ]),
+            ]),
+            _section('payments', [
+                  _paymentButton(b, cycles, pendingCycles),
+                if(overview.unallocatedCredit>0) Padding(
+                  padding:const EdgeInsets.only(top:10),
+                  child:Text('${_money(overview.unallocatedCredit)} in payments could not be assigned to a cycle. Review payment history.',
+                    style:TextStyle(color:p.warning,fontWeight:FontWeight.w700))),
+              const SizedBox(height:14),
+              _designCard('Payment history',Icons.account_balance_wallet_outlined,[
+                if (payments.isEmpty) const Text('No payments recorded')
+                else ...payments.asMap().entries.toList().reversed.map((item) {
+                  final payment=item.value;
+                  return ListTile(contentPadding:EdgeInsets.zero,
+                    title:Text(_money(payment['amount'] as num? ?? 0),
+                      style:TextStyle(color:p.positive,fontWeight:FontWeight.w800)),
+                    subtitle:Text('${displayDate(payment['payment_date']??payment['date'])} · ${payment['method']??'Cash'}'),
+                    trailing:Row(mainAxisSize:MainAxisSize.min,children:[
+                      IconButton(tooltip:'Edit payment',onPressed:()=>_editPayment(context,ref,payment,item.key),
+                        icon:const Icon(Icons.edit_outlined)),
+                      IconButton(tooltip:'Delete payment',onPressed:()=>_deletePayment(context,ref,payment,item.key),
+                        icon:Icon(Icons.delete_outline,color:p.danger)),
                 ]));
             }),
           ]),
-          const SizedBox(height:14),
-          _designCard('Material activity',Icons.history_outlined,[
-            if(materialEvents.isEmpty) const Text('No returns or additions recorded')
-            else ...materialEvents.map((event)=>_historyCard(context,ref,b,event.entry,
-              isReturn:event.isReturn,originalIndex:event.index)),
-          ]),
-        ]))));
+            ]),
+          ])),
+        ])),
+      ))),
+    );
   }
+
+  Widget _section(String name, List<Widget> children) => ListView(
+    key: PageStorageKey('bill-$billNo-$name'),
+    padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+    children: children,
+  );
+
+  Widget _paymentButton(Map<String, dynamic> bill, List<Map> cycles,
+      List<CyclePaymentView> pending) => FilledButton.icon(
+    onPressed: () => _recordPayment(context, ref, bill, cycles,
+      selectedCycle: pending.firstOrNull?.cycle),
+    icon: const Icon(Icons.payments_outlined),
+    label: const Text('Record payment'),
+  );
 
   Widget _designCard(String title, IconData icon, List<Widget> children) {
     final p=AppPalette.of(context);
@@ -306,26 +346,6 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
   Widget _tabs(List<String> labels,int selected,ValueChanged<int> change)=>Container(padding:const EdgeInsets.all(4),decoration:BoxDecoration(color:AppPalette.of(context).subtle,borderRadius:BorderRadius.circular(14)),child:Row(children:List.generate(labels.length,(i)=>Expanded(child:TextButton(style:TextButton.styleFrom(backgroundColor:i==selected?navy:Colors.transparent,foregroundColor:i==selected?Colors.white:AppPalette.of(context).ink,padding:const EdgeInsets.symmetric(vertical:12,horizontal:3)),onPressed:()=>change(i),child:Text(labels[i],textAlign:TextAlign.center,style:const TextStyle(fontSize:12,fontWeight:FontWeight.w800)))))));
   Widget _panel(String title,IconData icon,List<Widget> children)=>Card(margin:EdgeInsets.zero,child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[Row(children:[Icon(icon,color:AppPalette.of(context).accent),const SizedBox(width:8),Expanded(child:Text(title,style:TextStyle(fontWeight:FontWeight.w900,fontSize:18,color:AppPalette.of(context).ink)))]),const SizedBox(height:14),...children])));
   Widget _materials(Map b){final qty=b['balance_qty'] as Map;final wood=b['balance_wood'] as Map;final items=<({String name,int count,String detail})>[...materialCatalog.map((s)=>(name:s.label,count:(qty[s.key] as num? ?? 0).toInt(),detail:'')),...woodCatalog.map((s){final m=Map<String,int>.from(wood[s.key] as Map);return (name:s.label,count:m.values.fold<int>(0,(a,v)=>a+v),detail:woodToText(m));})];items.sort((a,b)=>b.count.compareTo(a.count));final primary=items.where((x)=>x.count>0).toList();final rest=items.where((x)=>x.count==0).toList();return _panel('Materials out · ${items.fold<int>(0,(n,x)=>n+x.count)} units',Icons.construction_outlined,[Wrap(spacing:8,runSpacing:8,children:primary.map((x)=>Container(width:(MediaQuery.sizeOf(context).width-76)/3,padding:const EdgeInsets.all(12),decoration:BoxDecoration(color:AppPalette.of(context).subtle,borderRadius:BorderRadius.circular(14)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(x.name.toLowerCase().contains('sheet')?Icons.layers_outlined:x.name.toLowerCase().contains('span')?Icons.view_agenda_outlined:Icons.construction_outlined,color:AppPalette.of(context).accent),Text(x.name,style:const TextStyle(fontWeight:FontWeight.w800)),Text('${x.count}',style:const TextStyle(fontWeight:FontWeight.w900,fontSize:28)),if(x.detail.isNotEmpty)Text(x.detail)]))).toList()),ExpansionTile(tilePadding:EdgeInsets.zero,title:Text('Other materials · ${rest.length} items',style:const TextStyle(fontWeight:FontWeight.w700)),children:rest.map((x)=>_quantityRow(x.name,x.count)).toList())]);}
-  Widget _pendingCycleLine(CyclePaymentView view,Map<String,dynamic> bill,List<Map> cycles) {
-    final p=AppPalette.of(context);
-    return Padding(padding:const EdgeInsets.symmetric(vertical:7),child:Column(
-      crossAxisAlignment:CrossAxisAlignment.start,children:[
-        Row(children:[
-          Expanded(child:Text('Cycle #${view.index} · ${view.status}',
-            style:const TextStyle(fontWeight:FontWeight.w800))),
-          Text(_money(view.pending),style:TextStyle(color:p.danger,
-            fontWeight:FontWeight.w900)),
-        ]),
-        Text('${displayDate(view.cycle['start_date'])} – ${displayDate(view.cycle['end_date'])}',
-          style:Theme.of(context).textTheme.bodySmall),
-        Align(alignment:Alignment.centerRight,child:TextButton.icon(
-          onPressed:()=>_recordPayment(context,ref,bill,cycles,selectedCycle:view.cycle),
-          icon:const Icon(Icons.payments_outlined,size:18),
-          label:const Text('Record payment'))),
-        Divider(color:p.border,height:8),
-      ]));
-  }
-
   Widget _cycle(CyclePaymentView view,Map<String,dynamic> bill,List<Map> cycles) {
     final c=view.cycle,p=AppPalette.of(context);
     final statusColor=view.pending<=0?p.positive:view.paid>0?p.warning:p.danger;

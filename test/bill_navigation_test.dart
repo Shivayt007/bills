@@ -55,15 +55,24 @@ void main() {
         });
       }
       tester.view.physicalSize=Size(width,844);await tester.pumpAndSettle();
-      // These actions are in the quick-actions card near the top. Keep the
-      // assertion there before scrolling to the cycle list below it.
-      await tester.drag(find.byType(ListView),const Offset(0,-400));
-      await tester.pumpAndSettle();
-      expect(find.text('Record return'),findsOneWidget);
-      expect(find.text('Add material'),findsOneWidget);
-      await tester.drag(find.byType(ListView),const Offset(0,-400));
-      await tester.pumpAndSettle();
-      expect(find.text('Rental cycles'),findsOneWidget);
+      expect(find.text('Amount due'), findsOneWidget);
+      expect(find.text('Record payment'), findsOneWidget);
+      for (final entry in const {
+        'Cycles': 'Rental cycles',
+        'Materials': 'With customer',
+        'Payments': 'Payment history',
+        'Summary': 'Amount due',
+      }.entries) {
+        await tester.tap(find.text(entry.key));
+        await tester.pumpAndSettle();
+        expect(find.text(entry.value), findsOneWidget);
+        expect(find.text('Invoice'), findsOneWidget);
+        if (entry.key == 'Materials') {
+          expect(find.text('Record return'), findsOneWidget);
+          expect(find.text('Add material'), findsOneWidget);
+        }
+        expect(tester.takeException(), isNull);
+      }
       expect(tester.takeException(),isNull);
     });
   }
