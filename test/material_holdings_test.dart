@@ -88,9 +88,9 @@ void main() {
     expect(find.text('TOTAL MATERIAL PRESENT'), findsOneWidget);
     expect(find.text('120'), findsOneWidget);
     expect(find.text('RENT / CYCLE (₹)'), findsOneWidget);
-    expect(find.text('₹6313.00'), findsOneWidget);
-    expect(find.text('₹1950.00'), findsOneWidget);
-    expect(find.text('₹8263.00'), findsOneWidget);
+    expect(find.text('₹6,313.00'), findsOneWidget);
+    expect(find.text('₹1,950.00'), findsOneWidget);
+    expect(find.text('₹8,263.00'), findsOneWidget);
     expect(find.text('WOOD'), findsNothing);
     expect(find.byType(MaterialStatementPaper).evaluate().single.size!.width, 1250);
     expect(tester.takeException(), isNull);

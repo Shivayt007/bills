@@ -45,7 +45,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(find.text('Rental overview'), findsOneWidget);
-      expect(find.text('₹7200.00'), findsWidgets);
+      expect(find.text('₹7,200.00'), findsWidgets);
       if (width == 390) {
         await tester.runAsync(() async {
           final image = await (boundary.currentContext!.findRenderObject()

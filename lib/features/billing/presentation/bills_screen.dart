@@ -4,6 +4,8 @@ import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common.dart';
 import 'bill_detail_screen.dart';
+import '../../custom_bills/presentation/custom_bill_screen.dart';
+import '../../column_box/presentation/column_box_bills_list_screen.dart';
 
 class BillsScreen extends ConsumerStatefulWidget {
   const BillsScreen({super.key});
@@ -26,6 +28,12 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
     }).toList()..sort((a, b) => '${b['created_at'] ?? ''}'.compareTo('${a['created_at'] ?? ''}'));
     return Scaffold(
       appBar: AppBar(title: const Text('Rental bills'), actions: [
+        PopupMenuButton<String>(tooltip:'Other bills', icon:const Icon(Icons.folder_open_outlined),
+          onSelected:(type)=>Navigator.push(context,MaterialPageRoute(builder:(_)=>type=='custom'
+            ? const CustomBillScreen() : const ColumnBoxBillsListScreen())),
+          itemBuilder:(_)=>const [
+            PopupMenuItem(value:'custom',child:Text('Custom bills')),
+            PopupMenuItem(value:'column',child:Text('Column box bills'))]),
         IconButton(tooltip: 'Refresh bills', onPressed: () { ref.invalidate(billsProvider); },
           icon: const Icon(Icons.refresh_outlined)),
       ]),

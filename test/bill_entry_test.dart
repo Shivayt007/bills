@@ -144,7 +144,7 @@ void main() {
           selectedCycle:cycles.first),child:const Text('Open payment'))))));
     await tester.tap(find.text('Open payment'));
     await tester.pumpAndSettle();
-    expect(find.text('₹1000.00 available in selected cycle'),findsOneWidget);
+    expect(find.text('₹1,000.00 available in selected cycle'),findsOneWidget);
     await tester.tap(find.text('Full cycle'));
     await tester.tap(find.text('Save payment'));
     await tester.pumpAndSettle();

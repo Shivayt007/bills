@@ -4,7 +4,7 @@ import 'app_theme.dart';
 
 /// Shared visual layer. Business values and navigation live in their features.
 abstract final class GlassColors {
-  static const primary = Color(0xFF05637F);
+  static const primary = Color(0xFF0F766E);
   static const secondary = Color(0xFFA2BBCF);
   static const neutral = Color(0xFFAAAAAA);
   static const ink = Color(0xFF14313E);
@@ -132,9 +132,9 @@ class GlassBottomNavigation extends StatelessWidget {
   const GlassBottomNavigation({super.key,required this.index,required this.onSelected});
   final int index;
   final ValueChanged<int> onSelected;
-  static const labels = ['Home','Bills','Reports','More'];
+  static const labels = ['Home','Bills','Customers','Inventory','More'];
   static const icons = [Icons.home_outlined,Icons.receipt_long_outlined,
-    Icons.bar_chart_outlined,Icons.grid_view_outlined];
+    Icons.people_outline,Icons.inventory_2_outlined,Icons.grid_view_outlined];
   @override Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final p = AppPalette.of(context);
@@ -144,19 +144,19 @@ class GlassBottomNavigation extends StatelessWidget {
         color:dark ? const Color(0xE5223B4B) : const Color(0xE9F4FCFE),
         border:Border.all(color:dark ? const Color(0x6678B6C7) : Colors.white,width:1.3),
         boxShadow:const [BoxShadow(color:Color(0x2534697B),blurRadius:18,offset:Offset(0,5))]),
-      child:Row(children:List.generate(4,(i) {
+      child:Row(children:List.generate(labels.length,(i) {
         final selected = index == i;
         return Expanded(child:Semantics(selected:selected,button:true,label:labels[i],
           child:Material(color:Colors.transparent,child:InkWell(
             borderRadius:BorderRadius.circular(24),onTap:()=>onSelected(i),
             child:Container(height:56,decoration:BoxDecoration(
               borderRadius:BorderRadius.circular(24),
-              gradient:selected ? const LinearGradient(colors:[Color(0xFF1688A3),GlassColors.primary]) : null,
+              gradient:selected ? const LinearGradient(colors:[Color(0xFF108879),GlassColors.primary]) : null,
               border:selected ? Border.all(color:const Color(0x99B5F4FB)) : null),
               child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[
                 Icon(icons[i],size:22,color:selected?Colors.white:p.ink),
-                Text(labels[i],maxLines:1,style:TextStyle(fontSize:11,fontWeight:FontWeight.w800,
-                  color:selected?Colors.white:p.ink)),
+                FittedBox(fit:BoxFit.scaleDown,child:Text(labels[i],maxLines:1,style:TextStyle(fontSize:11,fontWeight:FontWeight.w800,
+                  color:selected?Colors.white:p.ink))),
               ]))))));
       })),
     ));

@@ -1,5 +1,14 @@
 import '../../../core/constants.dart';
 
+DateTime shopDay([DateTime? instant]) {
+  final india=(instant??DateTime.now()).toUtc().add(const Duration(hours:5,minutes:30));
+  return DateTime.utc(india.year,india.month,india.day);
+}
+
+bool hasOutstandingStock(Map bill) =>
+  (bill['balance_qty'] as Map).values.any((q)=>q>0) ||
+  (bill['balance_wood'] as Map).values.any((sizes)=>(sizes as Map).values.any((q)=>q>0));
+
 typedef QtyMap = Map<String, int>;
 typedef WoodMap = Map<String, Map<String, int>>;
 

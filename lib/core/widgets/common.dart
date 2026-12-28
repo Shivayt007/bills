@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../theme/app_theme.dart';
 
-String moneyLabel(num value) => '₹${value.toStringAsFixed(2)}';
+String moneyLabel(num value) => NumberFormat.currency(locale:'en_IN',symbol:'₹',decimalDigits:2).format(value);
 
 /// Presentation only. Keep ISO date keys in Firestore and date comparisons.
 String displayDate(Object? value) {

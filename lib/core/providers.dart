@@ -19,5 +19,5 @@ final isAdminProvider = FutureProvider((ref)=>ref.watch(authRepositoryProvider).
 final hydratedBillsProvider = Provider((ref){
   final raw=ref.watch(billsProvider).asData?.value??const <Map<String,dynamic>>[];
   final now=DateTime.now().toUtc();
-  return raw.map((b)=>hydrateRentalBill(b,today:DateTime.utc(now.year,now.month,now.day))).toList();
+  return raw.map((b)=>hydrateRentalBill(b,today:shopDay(now))).toList();
 });

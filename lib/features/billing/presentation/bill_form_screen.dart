@@ -447,7 +447,7 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
           throw StateError('Rental dates changed while this bill was open. Reopen and try again.');
         }
         validateMaterialLedger(bill);
-        final hydrated = hydrateRentalBill(bill, today:DateTime.utc(now.year,now.month,now.day));
+        final hydrated = hydrateRentalBill(bill, today:shopDay(now));
         if ((hydrated['total_paid'] as num) > (hydrated['total_due'] as num) + .001) {
           throw StateError('The updated bill total is below payments already received.');
         }
@@ -456,9 +456,9 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
           'by':ref.read(authRepositoryProvider).currentUser?.email ?? '',
         }];
       }
-      await repo.put('bills', bill);
-      if (!editing && bill['mobile'] != '') {
-        await repo.put('customers', {
+      await repo.checkedWrite('bills', existing, bill);
+      if (!editing && bill['mobile'] != '' && await repo.get('customers',bill['mobile'])==null) {
+        await repo.checkedWrite('customers', null, {
           'mobile':bill['mobile'],
           'customer_id':'CUST${(await repo.nextSequence('customer_seq')).toString().padLeft(5,'0')}',
           'name':bill['name'], 'place':bill['place'],

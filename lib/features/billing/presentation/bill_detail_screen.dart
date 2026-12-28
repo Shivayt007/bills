@@ -42,7 +42,7 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
             child: const Text('Retry')),
         ])));
     final now = DateTime.now().toUtc();
-    final b = hydrateRentalBill(raw, today: DateTime.utc(now.year, now.month, now.day));
+    final b = hydrateRentalBill(raw, today: shopDay(now));
     final cycles = (b['cycles'] as List).cast<Map>();
     final payments = (b['payments'] as List).cast<Map>();
     final active = cycles.lastOrNull;
@@ -414,7 +414,7 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
       final raw = await repository.get('bills', '${bill['bill_no']}');
       if (raw == null) throw StateError('Bill no longer exists. Refresh and try again.');
       final now = DateTime.now().toUtc();
-      final refreshed = hydrateRentalBill(raw, today: DateTime.utc(now.year, now.month, now.day));
+      final refreshed = hydrateRentalBill(raw, today: shopDay(now));
       final freshCycles = (refreshed['cycles'] as List).cast<Map>();
       final freshCycle = freshCycles.where((c) =>
         c['index'] == entry.cycle['index'] &&
@@ -452,7 +452,7 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
         'created_by': ref.read(authRepositoryProvider).currentUser?.email ?? 'unknown',
         'created_at': DateTime.now().toUtc().toIso8601String(),
       });
-      await repository.put('bills', {...raw, 'payments': payments});
+      await repository.checkedWrite('bills', raw, {...raw, 'payments': payments});
       ref.invalidate(billDetailProvider(billNo));
       if (context.mounted) _toast(context, 'Payment recorded');
     } catch (error) {
@@ -475,7 +475,7 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
       final raw = await repository.get('bills', '${bill['bill_no']}');
       if (raw == null) throw StateError('Bill no longer exists. Refresh and try again.');
       final now = DateTime.now().toUtc();
-      final latest = hydrateRentalBill(raw, today: DateTime.utc(now.year, now.month, now.day));
+      final latest = hydrateRentalBill(raw, today: shopDay(now));
       if (isReturn) {
         final balances = latest['balance_qty'] as Map;
         for (final spec in materialCatalog) {
@@ -508,7 +508,7 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
         'created_by': ref.read(authRepositoryProvider).currentUser?.email ?? 'unknown',
         'created_at': DateTime.now().toUtc().toIso8601String(),
       });
-      await repository.put('bills', {...raw, field: entries});
+      await repository.checkedWrite('bills', raw, {...raw, field: entries});
       ref.invalidate(billDetailProvider(billNo));
       if (context.mounted) _toast(context, 'Saved; applies from cycle #$effective');
     } catch (error) {
@@ -625,7 +625,7 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
         }},
       };
       final now = DateTime.now().toUtc();
-      final today = DateTime.utc(now.year, now.month, now.day);
+      final today = shopDay(now);
       final usable = byId.values.map((b) => hydrateRentalBill({
         ...b, 'return_history': withoutReturnGroup(b, groupId: groupId,
           id: '${b['bill_no']}' == billNo ? (selected == null ? null : selected['rid'] as String?) : null),
@@ -745,7 +745,7 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
       });
       final updated = {...raw, field: rows, 'history_audit': audit};
       validateMaterialLedger(updated);
-      await repository.put('bills', updated);
+      await repository.checkedWrite('bills', raw, updated);
       ref.invalidate(billDetailProvider(billNo));
       if (context.mounted) _toast(context, 'Entry deleted');
     } catch (error) {
@@ -769,7 +769,7 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
       final previous = rows.removeAt(index);
       final now = DateTime.now().toUtc();
       final without = hydrateRentalBill({...raw, field: rows},
-        today: DateTime.utc(now.year, now.month, now.day));
+        today: shopDay(now));
       if (!context.mounted) return;
       final entry = await showMaterialEntry(context, without,
         isReturn: isReturn, initial: previous);
@@ -796,7 +796,7 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
       });
       final updated = {...fresh, field: latest, 'history_audit': audit};
       validateMaterialLedger(updated);
-      await repository.put('bills', updated);
+      await repository.checkedWrite('bills', fresh, updated);
       ref.invalidate(billDetailProvider(billNo));
       if (context.mounted) _toast(context, 'Material entry updated');
     } catch (error) {
@@ -819,7 +819,7 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
         'deleted_by': ref.read(authRepositoryProvider).currentUser?.email,
         'deleted_at': DateTime.now().toUtc().toIso8601String(),
       });
-      await repository.put('bills', {...raw, 'payments': payments, 'payment_audit': audit});
+      await repository.checkedWrite('bills', raw, {...raw, 'payments': payments, 'payment_audit': audit});
       ref.invalidate(billDetailProvider(billNo));
       if (context.mounted) _toast(context, 'Payment deleted');
     } catch (error) {
@@ -838,7 +838,7 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
       final previous = payments.removeAt(index);
       final now = DateTime.now().toUtc();
       final without = hydrateRentalBill({...raw, 'payments': payments},
-        today: DateTime.utc(now.year, now.month, now.day));
+        today: shopDay(now));
       if (!context.mounted) return;
       final entry = await showPaymentEntry(context, without,
         (without['cycles'] as List).cast<Map>(), initial: previous);
@@ -849,7 +849,7 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
       final position = historyIndex(latest, selected, originalIndex, 'payment_id');
       final old = latest.removeAt(position);
       final remaining = hydrateRentalBill({...fresh, 'payments': latest},
-        today: DateTime.utc(now.year, now.month, now.day));
+        today: shopDay(now));
       if (entry.amount > (remaining['pending'] as num).toDouble() + .001) {
         throw StateError('Amount exceeds the updated pending balance.');
       }
@@ -875,7 +875,7 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
         'by': ref.read(authRepositoryProvider).currentUser?.email,
         'at': DateTime.now().toUtc().toIso8601String(),
       });
-      await repository.put('bills', {...fresh, 'payments': latest, 'payment_audit': audit});
+      await repository.checkedWrite('bills', fresh, {...fresh, 'payments': latest, 'payment_audit': audit});
       ref.invalidate(billDetailProvider(billNo));
       if (context.mounted) _toast(context, 'Payment updated');
     } catch (error) {

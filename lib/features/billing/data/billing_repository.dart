@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:collection/collection.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../../core/constants.dart';
 
@@ -30,6 +31,29 @@ class BillingRepository {
   }
   Future<void> delete(String store, String key) async =>
       (await _existingOrLegacy(store, key)).delete();
+  // Compare with the exact snapshot used to validate the edit.
+  Future<void> checkedWrite(String store, Map<String,dynamic>? before,
+      Map<String,dynamic> after) => checkedBatch([(store:store, data:after, before:before)]);
+
+  Future<void> checkedBatch(List<({String store, Map<String,dynamic> data,
+      Map<String,dynamic>? before})> changes) async {
+    final refs=<DocumentReference<Map<String,dynamic>>>[];
+    for(final op in changes){
+      final id='${op.data[storeKeys[op.store]]??''}'.trim();
+      if(id.isEmpty) throw StateError('Missing record number');
+      refs.add(await _existingOrLegacy(op.store,id));
+    }
+    await firestore.runTransaction((tx)async{
+      for(var i=0;i<refs.length;i++){
+        final current=(await tx.get(refs[i])).data();
+        if(!const DeepCollectionEquality().equals(current,changes[i].before)){
+          throw StateError('Record changed or number already used. Refresh and review before saving.');
+        }
+      }
+      for(var i=0;i<refs.length;i++){tx.set(refs[i],changes[i].data);}
+    });
+  }
+
   Future<void> batch(List<({String store, Map<String,dynamic> data})> operations) async {
     final batch=firestore.batch();
     for(final op in operations){final key=storeKeys[op.store];if(key==null)throw ArgumentError('Unsupported store: ${op.store}');final id='${op.data[key]??''}'.trim();if(id.isEmpty)throw ArgumentError('Missing $key for ${op.store}');batch.set(await _existingOrLegacy(op.store,id),op.data);}

@@ -20,7 +20,7 @@ This README is the project handoff and a platform-neutral behavior specification
 | Alerts | Overdue, due today, upcoming seven days, detected-payment suggestions and reminder history; links to exact bills | `lib/features/notifications/` |
 | More/Admin | Daily-reminder and payment-detection controls, appearance, inventory, invoice terms, file backup/restore, account and admin-only reset | `lib/features/home/presentation/home_shell.dart`, `admin/` |
 
-Phone navigation: **Home / Bills / Reports / More**. Notifications, Inventory, Slips and Admin open from More. Wider layouts use a navigation rail. Appearance supports system, light and dark themes.
+Phone navigation: **Home / Bills / Customers / Inventory / More**. Reports, Cash book, Notifications, Slips and Admin open from More. Wider layouts use a navigation rail. Appearance supports system, light and dark themes.
 
 ## Repository map
 
@@ -152,7 +152,7 @@ These are **proposed follow-ups, not shipped features or release promises**. Upd
 | --- | --- | --- |
 | High | Harden Firestore authorization | Define and enforce per-role/tenant rules before adding staff or multiple shops; current authenticated-user rule is broad. |
 | High | Safer large backup restore | Current file restore replaces included collections sequentially; design staging/rollback or tested recovery before treating it as atomic. |
-| Medium | Combined customer payment allocation | Specify how one received amount is split across several rental bills/cycles, with a reviewable allocation and correction audit. The current Flutter payment entry records against one selected bill/cycle. |
+| Medium | Combined customer payment allocation | Original receipt and manual allocation available. Linked correction workflow pending. |
 | Medium | Fresh background reminder data | Define safe refresh/sync when offline or a bill changes on another phone; current task uses cached data. |
 | Medium | Second-frontend parity dataset | Add anonymized historical bills, split returns, edits and legacy payments for website/other-app output comparison. |
 | Medium | Review custom-bill rent formula | Current total adds rent twice; agree a business rule and compatibility plan before changing money. |
@@ -172,3 +172,8 @@ These are **proposed follow-ups, not shipped features or release promises**. Upd
 - 2026-11-13: Corrected the material statement column widths after the narrow-screen widget test exposed a 2-pixel overflow.
 - 2026-11-13: Moved customer material details from the Bill Details page to a button and shareable statement screen; removed table selection boxes in Inventory.
 - 2026-11-13: Replaced the short Flutter note with the full handoff, including per-bill customer/Inventory tables, Column Box, returns, schema, calculations, reminders, UI, release and roadmap.
+
+### 2.1.0 (29) · Development changes
+- Customers groups rental bills by mobile digits. From the ledger, review a WhatsApp message or manually allocate a payment across the selected phone’s rental cycles and custom bills. Original receipt snapshots are in settings with payment_receipt keys. Check corrections against payment history. Manual and detected entries must not be recorded twice.
+- Cash book totals dated rental and custom payments less expenses (id, note, amount, date, by). Inventory adjustments use stock_movements keyed by id. Both collections are included in new exports.
+- Teal theme, Indian currency grouping, five destinations, links to custom and column bills from Bills. Android version follows pubspec. Existing rent formulas retained. Rental calculations use India calendar days. Transactions reject stale bill saves and reused IDs. Test on a staging account before live use.

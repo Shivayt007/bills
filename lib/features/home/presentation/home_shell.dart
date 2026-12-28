@@ -15,6 +15,7 @@ import '../../notifications/data/reminder_service.dart';
 import '../../reports/presentation/reports_screen.dart';
 import '../../slips/presentation/slips_screen.dart';
 import 'home_screen.dart';
+import '../../office.dart';
 
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
@@ -28,10 +29,10 @@ class _HomeShellState extends State<HomeShell> {
   @override Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width >= 840;
     final screens = [HomeScreen(onNavigate: select), const BillsScreen(),
-      const ReportsScreen(), const MoreScreen()];
+      const CustomersScreen(), const InventoryScreen(), const MoreScreen()];
     final pages = IndexedStack(index: index, children: screens);
     final create = index < 2 ? GlassPillButton(onPressed: () => _chooseCreate(context),
-      icon: Icons.add, label: 'New bill') : null;
+      icon: Icons.add, label: 'New') : null;
     if (wide) {
       return Scaffold(body: SafeArea(child: Row(children: [
         NavigationRail(selectedIndex: index, onDestinationSelected: select,
@@ -41,8 +42,10 @@ class _HomeShellState extends State<HomeShell> {
               selectedIcon: Icon(Icons.home), label: Text('Home')),
             NavigationRailDestination(icon: Icon(Icons.receipt_long_outlined),
               selectedIcon: Icon(Icons.receipt_long), label: Text('Bills')),
-            NavigationRailDestination(icon: Icon(Icons.bar_chart_outlined),
-              selectedIcon: Icon(Icons.bar_chart), label: Text('Reports')),
+            NavigationRailDestination(icon: Icon(Icons.people_outline),
+              selectedIcon: Icon(Icons.people), label: Text('Customers')),
+            NavigationRailDestination(icon: Icon(Icons.inventory_2_outlined),
+              selectedIcon: Icon(Icons.inventory_2), label: Text('Inventory')),
             NavigationRailDestination(icon: Icon(Icons.grid_view_outlined),
               selectedIcon: Icon(Icons.grid_view), label: Text('More')),
           ]),
@@ -102,8 +105,8 @@ class MoreScreen extends StatelessWidget {
         _tile(context, 'Notifications', 'Overdue, due today and upcoming bills',
           Icons.notifications_outlined, () => _open(context, const NotificationsScreen())),
         const SectionTitle('Operations'),
-        _tile(context, 'Inventory', 'Stock and material on rent', Icons.inventory_2_outlined,
-          () => _open(context, const InventoryScreen())),
+        _tile(context, 'Cash book', 'Daily and monthly collections and expenses', Icons.payments_outlined,
+          () => _open(context, const CashBook())),
         _tile(context, 'Delivery slips & challans', 'Track material movement',
           Icons.local_shipping_outlined, () => _open(context, const SlipsScreen())),
         const SectionTitle('Reminders & payments'),

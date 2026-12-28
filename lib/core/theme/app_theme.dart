@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 abstract final class AppColors {
-  static const teal = Color(0xFF05637F), paleBlue = Color(0xFFA2BBCF);
-  static const navy = Color(0xFF102F45), deepTeal = Color(0xFF07445B);
+  static const teal = Color(0xFF0F766E), paleBlue = Color(0xFFA2BBCF);
+  static const navy = Color(0xFF0F172A), deepTeal = Color(0xFF07445B);
   static const gray = Color(0xFF586B78), softGray = Color(0xFFAAAAAA);
-  static const ink = Color(0xFF16272E), canvas = Color(0xFFF3F7FA);
+  static const ink = Color(0xFF16272E), canvas = Color(0xFFF5F7FA);
   static const surface = Colors.white, surfaceTint = Color(0xFFE8F3F6);
   static const border = Color(0xFFDCE7EC), green = Color(0xFF087655);
   static const amber = Color(0xFF9A5718), red = Color(0xFFB4233B);

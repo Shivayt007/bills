@@ -32,5 +32,7 @@ const storeKeys = <String, String>{
   'slips': 'slip_no',
   'challans': 'challan_no',
   'inventory': 'item',
+  'expenses':'id',
+  'stock_movements':'id',
   'settings': 'key',
 };
