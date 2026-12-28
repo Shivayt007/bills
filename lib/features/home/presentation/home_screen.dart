@@ -22,7 +22,7 @@ class HomeScreen extends ConsumerWidget {
     final active=bills.where((b)=>b['status']!='closed').toList();
     final paid=active.fold<double>(0,(v,b)=>v+(b['total_paid'] as num).toDouble());
     final pending=active.fold<double>(0,(v,b)=>v+(b['pending'] as num).toDouble());
-    final today=DateTime.now().toUtc();
+    final today=shopDay();
     final todayKey=dateKey(today);
     final reminderRows=active.map((b)=><String,dynamic>{
       'billNo':'${b['bill_no']}','name':b['name']??'Customer',

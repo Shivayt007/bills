@@ -45,7 +45,7 @@ Phone navigation: **Home / Bills / Customers / Inventory / More**. Reports, Cash
 1. Install Flutter **3.47.0**, its bundled Dart SDK, Android SDK and JDK 17. Run `flutter pub get` at the repository root.
 2. Keep the Android application ID `com.satraders.billing`. `android/app/google-services.json` identifies the existing Firebase Android app. Configure Firebase for your own deployment; never commit Auth passwords or release signing material.
 3. Enable **Email/Password** in Firebase Authentication and provision the shop account. The old local `admin / shiva` lock is not the Flutter login. Set a trusted Firebase Auth custom claim `admin: true` for admin-only UI actions if needed.
-4. Review and deploy `firestore.rules`. The current rule allows **any authenticated user** to read/write the single business account's subcollections. The admin claim gates UI, not Firestore writes. Harden rules before adding staff or multiple shops.
+4. Before deploying firestore.rules, assign admin=true to the owner and staff=true only to trusted billing staff in Firebase Authentication, refresh sessions, and test permissions. Unclaimed accounts will be denied. Staff can read shop records and write sales, expenses, sequences and receipts. Admin controls deletes, stock, terms and restore. APK builds do not deploy rules or set claims.
 5. Run `dart format lib test`, `flutter analyze --no-fatal-infos --no-fatal-warnings`, `flutter test` and `flutter run` for a development device.
 6. Push to `flutter-native-port` or dispatch **Flutter native billing app** in GitHub Actions. CI pins Flutter 3.47.0 and Temurin JDK 17 (the runner default Java can be too new for Gradle 8.14.3), formats/analyzes/tests, builds a signed APK, verifies its signature and uploads `sa-traders-flutter-release-apk`. Set GitHub secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` for the **existing signing key**. Extract and install `app-release.apk`, not the artifact ZIP. A `[preview]` commit skips signing/APK.
 
@@ -85,7 +85,7 @@ Wood size strings are stored in `wood_12`, `wood_9`, `wood_6`, `runner`; their r
 - Return: `rid`, shared `return_group_id` when one physical return spans bills, `date`, `note`, `effective_from_cycle`, `items` (six keyed counts), `wood` (wood key → size → count), creation actor/time. Additions have analogous `aid`, date, note, effective cycle and item/wood maps. Corrections retain audit rows where implemented.
 - Column Box item: `type` (`centring`/`column_box`), `width` and `depth` in inches, `height` in feet, `qty`, `ratePerDay`, `amount`. Centring has no meaningful size. Rates are stored and visible on create/edit only, never on invoice/PDF.
 
-Backup/restore selects a **`.json` file** with `schema: sa-traders-firestore-v1`, `exported_at`, `business`, `data` for these eight collections. It validates record keys and preserves Firestore timestamps, dates and geopoints. Restore **replaces existing records in each included collection**, after a count-and-confirm dialog; it is not a merge or an atomic all-collection transaction. Maximum import size: 100 MiB. Export a current backup first.
+Backup/restore selects a **`.json` file** with `schema: sa-traders-firestore-v1`, `exported_at`, `business`, `data` for the ten supported collections. It validates record keys and preserves Firestore timestamps, dates and geopoints. Restore **replaces existing records in each included collection**, after a count-and-confirm dialog; admin restore first requires a saved recovery file, then writes one atomic batch of at most 500 operations. Pause concurrent work while restoring. Maximum import size: 100 MiB. Export a current backup first.
 
 ## Billing rules: portable implementation contract
 
@@ -129,7 +129,7 @@ Port the exact rounding points, event ordering, cycle boundaries and field defau
 
 ## UI, invoices and shop identity
 
-`lib/core/theme/app_theme.dart` defines primary teal `#05637F`, pale blue `#A2BBCF`, light canvas `#F3F7FA`, dark canvas `#0C141D`, Roboto, Material 3, spacing 4/8/12/16/24/32, 16-pixel control and 22-pixel card radii. `glass_design.dart` provides restrained glass surfaces and pill controls. Maintain contrast in both themes and horizontal scrolling for spreadsheet tables; see `docs/flutter-design-system.md`.
+`lib/core/theme/app_theme.dart` defines primary teal `#0F766E`, pale blue `#A2BBCF`, light canvas `#F5F7FA`, dark canvas `#0C141D`, Roboto, Material 3, spacing 4/8/12/16/24/32, 16-pixel control and 22-pixel card radii. `glass_design.dart` provides restrained glass surfaces and pill controls. Maintain contrast in both themes and horizontal scrolling for spreadsheet tables; see `docs/flutter-design-system.md`.
 
 Rental invoices display S.A Traders, `Vijayanagaram, Gandhi Street, Medavakkam, Chennai`, phones `7904846694 / 9790894776`, customer/site, selected cycle dates, item/qty/amount, payments, pending and configurable terms (`settings/terms_invoice`). An upcoming cycle is an **advance preview** and is not added to due until it starts. PDF/image export uses the selected cycle. Column Box invoices show item/qty/amount, size beneath box names, transport/labour/advance/balance; no per-piece rates.
 
@@ -150,8 +150,8 @@ These are **proposed follow-ups, not shipped features or release promises**. Upd
 
 | Priority | Follow-up | Acceptance direction |
 | --- | --- | --- |
-| High | Harden Firestore authorization | Define and enforce per-role/tenant rules before adding staff or multiple shops; current authenticated-user rule is broad. |
-| High | Safer large backup restore | Current file restore replaces included collections sequentially; design staging/rollback or tested recovery before treating it as atomic. |
+| High | Harden Firestore authorization | Test the proposed staff/admin rules on an emulator before deployment. No multi-shop isolation. |
+| High | Safer large backup restore | Design staged recovery for imports over 500 writes. |
 | Medium | Combined customer payment allocation | Original receipt and manual allocation available. Linked correction workflow pending. |
 | Medium | Fresh background reminder data | Define safe refresh/sync when offline or a bill changes on another phone; current task uses cached data. |
 | Medium | Second-frontend parity dataset | Add anonymized historical bills, split returns, edits and legacy payments for website/other-app output comparison. |
@@ -177,3 +177,6 @@ These are **proposed follow-ups, not shipped features or release promises**. Upd
 - Customers groups rental bills by mobile digits. From the ledger, review a WhatsApp message or manually allocate a payment across the selected phone’s rental cycles and custom bills. Original receipt snapshots are in settings with payment_receipt keys. Check corrections against payment history. Manual and detected entries must not be recorded twice.
 - Cash book totals dated rental and custom payments less expenses (id, note, amount, date, by). Inventory adjustments use stock_movements keyed by id. Both collections are included in new exports.
 - Teal theme, Indian currency grouping, five destinations, links to custom and column bills from Bills. Android version follows pubspec. Existing rent formulas retained. Rental calculations use India calendar days. Transactions reject stale bill saves and reused IDs. Test on a staging account before live use.
+
+- Closure now checks outstanding wood, materials and balances. Confirm a completed external refund for a deposit before password confirmation. The embedded settlement records date, paid and deposit_refunded. No funds move automatically. Deposit offset is deferred.
+- Inventory saves compare against the loaded snapshot and record before/after quantities with adjustment reason, date and user. Reload after concurrent changes. Restore requires admin and a recovery export. See setup for proposed Firebase roles.

@@ -1,11 +1,18 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Keep the legacy S.A Traders document path and allow access only after
-    // Firebase Authentication. The application intentionally has one shop
-    // account space; deploy stricter per-role policies if multi-tenant use is added.
+    function admin() {
+      return request.auth != null && request.auth.token.get('admin', false) == true;
+    }
+    function staff() {
+      return request.auth != null && request.auth.token.get('staff', false) == true;
+    }
     match /sa_traders/business/{store}/{document} {
-      allow read, write: if request.auth != null;
+      allow read: if admin() || staff();
+      allow create, update: if admin() || (staff() &&
+        (store in ['bills','customBills','column_box_bills','customers','slips','challans','expenses'] ||
+         (store == 'settings' && request.resource.data.key.matches('([a-z_]+_seq|payment_receipt:.*)'))));
+      allow delete: if admin();
     }
   }
 }

@@ -427,7 +427,7 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
           'payment_audit':<Map<String,dynamic>>[],
           'return_history':<Map<String,dynamic>>[],
           'additional_history':<Map<String,dynamic>>[],
-          'created_date':dateKey(now), 'created_at':now.toIso8601String(),
+          'created_date':dateKey(shopDay(now)), 'created_at':now.toIso8601String(),
           'created_by':ref.read(authRepositoryProvider).currentUser?.email ?? '',
         },
       };

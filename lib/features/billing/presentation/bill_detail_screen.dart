@@ -76,7 +76,7 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
             await _deleteBill(context,ref);
           }
         },itemBuilder:(_)=>[
-          const PopupMenuItem(value:'edit',child:Text('Edit bill')),
+          if(b['settlement']==null) const PopupMenuItem(value:'edit',child:Text('Edit bill')),
           if(b['status']!='closed') const PopupMenuItem(value:'close',child:Text('Close bill')),
           const PopupMenuItem(value:'delete',child:Text('Delete bill')),
         ]),
@@ -129,7 +129,7 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
                     style:const TextStyle(color:Colors.white70)),
                   if ((b['advance_locked'] as num? ?? 0)>0) Padding(
                     padding:const EdgeInsets.only(top:7),
-                    child:Text('Advance deposit ${_money(b['advance_locked'] as num)}',
+                    child:Text('${b['settlement']!=null?'Deposit refunded':'Advance deposit'} ${_money(b['advance_locked'] as num)}',
                       style:const TextStyle(color:Colors.white70))),
                 ])),
               const SizedBox(height:14),
@@ -174,12 +174,12 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
             ]),
             _section('materials', [
               FilledButton.icon(
-                onPressed: () => _materialChange(context, ref, b, isReturn: true),
+                onPressed: b['settlement']!=null ? null : () => _materialChange(context, ref, b, isReturn: true),
                 icon: const Icon(Icons.keyboard_return),
                 label: const Text('Record return')),
               const SizedBox(height: 8),
               OutlinedButton.icon(
-                onPressed: () => _materialChange(context, ref, b, isReturn: false),
+                onPressed: b['settlement']!=null ? null : () => _materialChange(context, ref, b, isReturn: false),
                 icon: const Icon(Icons.add), label: const Text('Add material')),
               const SizedBox(height: 14),
               _designCard('With customer', Icons.inventory_2_outlined, [
@@ -223,7 +223,7 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
                     title:Text(_money(payment['amount'] as num? ?? 0),
                       style:TextStyle(color:p.positive,fontWeight:FontWeight.w800)),
                     subtitle:Text('${displayDate(payment['payment_date']??payment['date'])} · ${payment['method']??'Cash'}'),
-                    trailing:Row(mainAxisSize:MainAxisSize.min,children:[
+                    trailing:b['settlement']!=null?null:Row(mainAxisSize:MainAxisSize.min,children:[
                       IconButton(tooltip:'Edit payment',onPressed:()=>_editPayment(context,ref,payment,item.key),
                         icon:const Icon(Icons.edit_outlined)),
                       IconButton(tooltip:'Delete payment',onPressed:()=>_deletePayment(context,ref,payment,item.key),
@@ -246,7 +246,7 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
 
   Widget _paymentButton(Map<String, dynamic> bill, List<Map> cycles,
       List<CyclePaymentView> pending) => FilledButton.icon(
-    onPressed: () => _recordPayment(context, ref, bill, cycles,
+    onPressed: bill['settlement']!=null ? null : () => _recordPayment(context, ref, bill, cycles,
       selectedCycle: pending.firstOrNull?.cycle),
     icon: const Icon(Icons.payments_outlined),
     label: const Text('Record payment'),
@@ -911,14 +911,38 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
     } finally {password.dispose();}
   }
   Future<void> _close(BuildContext context,WidgetRef ref,Map bill) async {
-    if(!await _verifyBillAction(context,'Close bill',
-      'Close bill #$billNo? Rental cycles stop from the closure date.')) return;
     try {
       final repo=ref.read(billingRepositoryProvider);
       final raw=await repo.get('bills',billNo);
-      if(raw==null) throw StateError('Bill no longer exists.');
+      if(raw==null||raw['status']=='closed') throw StateError('Reopen the bill to check its status.');
+      final today=shopDay();
+      final current=hydrateRentalBill(raw,today:today);
+      if(!context.mounted)return;
+      final deposit=current['advance_locked'] as num;
+      final due=current['pending'] as num;
+      final stock=hasOutstandingStock(current);
+      final ready=!stock&&due==0&&current['total_paid']==current['total_due'];
+      final confirmed=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(
+        title:const Text('Final settlement'),
+        content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+          _pair('Rent & fees',_money(current['total_due'])),
+          _pair('Paid',_money(current['total_paid'])),
+          _pair('Due',_money(due)),
+          _pair('Deposit',_money(deposit)),
+          const Divider(),
+          if(stock)const Text('Return outstanding materials before closing.'),
+          if(due>0)const Text('Record the remaining payment first.'),
+          if(current['total_paid']>current['total_due'])const Text('Review excess payments before closing.'),
+          if(ready)Text(deposit>0?'Confirm only after refunding ${_money(deposit)} to the customer. This records the refund without transferring funds.':'All materials returned and charges paid.'),
+        ])),
+        actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('Back')),
+          if(ready)FilledButton(onPressed:()=>Navigator.pop(c,true),child:Text(deposit>0?'Refund completed':'Continue'))]));
+      if(confirmed!=true||!context.mounted)return;
+      if(!await _verifyBillAction(context,'Close bill','Stop rental cycles for #$billNo?'))return;
       final now=DateTime.now().toUtc();
-      await repo.put('bills',{...raw,'status':'closed','closed_at':dateKey(now),
+      if(today!=shopDay(now))throw StateError('Date changed. Review settlement again.');
+      await repo.checkedWrite('bills',raw,{...raw,'status':'closed','closed_at':dateKey(today),
+        'settlement':{'deposit_refunded':deposit,'paid':current['total_paid'],'date':dateKey(today)},
         'closed_by':ref.read(authRepositoryProvider).currentUser?.email,
         'closed_at_iso':now.toIso8601String()});
       ref.invalidate(billDetailProvider(billNo));

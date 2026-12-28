@@ -71,7 +71,15 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
               child: const Text('Restore records')),
           ]));
       if (approved != true) return;
-      await ref.read(billingRepositoryProvider).replaceAll(stores);
+      final repo=ref.read(billingRepositoryProvider);
+      final prior=<String,List<Map<String,dynamic>>>{};
+      for(final store in stores.keys){prior[store]=await repo.all(store);}
+      final now=DateTime.now();
+      final saved=await FilePicker.saveFile(fileName:'SA-before-restore-${now.millisecondsSinceEpoch}.json',
+        dialogTitle:'Save recovery copy before restore',
+        bytes:Uint8List.fromList(utf8.encode(BackupCodec.encode(prior,now))));
+      if(saved==null)return;
+      await repo.replaceAll(stores);
       ref.invalidate(billsProvider);
       ref.invalidate(customBillsProvider);
       ref.invalidate(columnBoxBillsProvider);
@@ -104,7 +112,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
             Text('Export file', style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 8),
             const Text('Includes rental and column box bills, customers, custom bills, slips, '
-              'challans, inventory, and settings.'),
+              'challans, inventory, stock adjustments, expenses and settings.'),
             const SizedBox(height: 16),
             FilledButton.icon(onPressed: busy ? null : _export,
               icon: const Icon(Icons.download_outlined),
@@ -113,12 +121,12 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
         const SizedBox(height: 12),
         Card(child: Padding(padding: const EdgeInsets.all(18),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('Import file', style: Theme.of(context).textTheme.titleLarge),
+            Text('Import file · Admin only', style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 8),
             const Text('Choose a S.A Traders .json backup. The app checks '
               'its records and shows a confirmation before replacing data.'),
             const SizedBox(height: 16),
-            OutlinedButton.icon(onPressed: busy ? null : _import,
+            OutlinedButton.icon(onPressed: busy || ref.watch(isAdminProvider).asData?.value!=true ? null : _import,
               icon: const Icon(Icons.upload_file_outlined),
               label: const Text('Choose backup file')),
           ]))),

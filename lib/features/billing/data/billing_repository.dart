@@ -46,6 +46,7 @@ class BillingRepository {
     await firestore.runTransaction((tx)async{
       for(var i=0;i<refs.length;i++){
         final current=(await tx.get(refs[i])).data();
+        if(changes[i].store=='bills' && current?['settlement']!=null)throw StateError('Bill already settled.');
         if(!const DeepCollectionEquality().equals(current,changes[i].before)){
           throw StateError('Record changed or number already used. Refresh and review before saving.');
         }
@@ -78,6 +79,7 @@ class BillingRepository {
       for (final entry in updates.entries) {
         final ref = refs[entry.key];
         if (ref == null) throw StateError('Bill #${entry.key} was not loaded.');
+        if(originals[entry.key]?['settlement']!=null)throw StateError('A linked bill has been settled.');
         tx.set(ref, entry.value);
       }
     });
@@ -88,6 +90,23 @@ class BillingRepository {
     return next;
   }
   Future<void> replaceAll(Map<String,List<Map<String,dynamic>>> stores) async {
-    for(final entry in stores.entries){await _store(entry.key).get().then((snapshot)async{for(final doc in snapshot.docs){await doc.reference.delete();}});for(var i=0;i<entry.value.length;i+=400){final batch=firestore.batch();for(final row in entry.value.skip(i).take(400)){final key=storeKeys[entry.key]!;batch.set(_store(entry.key).doc(legacyDocumentId('${row[key]}')),row);}await batch.commit();}}
+    final batch=firestore.batch();
+    var writes=0;
+    for(final entry in stores.entries){
+      final store=_store(entry.key),key=storeKeys[entry.key]!;
+      final existing=await store.get(const GetOptions(source:Source.server));
+      final incoming=<String>{};
+      for(final row in entry.value){
+        final id=legacyDocumentId('${row[key]}');
+        incoming.add(id);
+        batch.set(store.doc(id),row);
+        writes++;
+      }
+      for(final doc in existing.docs){
+        if(!incoming.contains(doc.id)){batch.delete(doc.reference);writes++;}
+      }
+      if(writes>500)throw StateError('Restore requires more than 500 writes. No changes made.');
+    }
+    await batch.commit();
   }
 }
