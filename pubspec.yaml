@@ -1,7 +1,7 @@
 name: sa_traders_billing
 description: Native Flutter S.A Traders rental billing app.
 publish_to: none
-version: 2.1.0+30
+version: 2.2.0+31
 environment:
   sdk: '>=3.9.0 <4.0.0'
 dependencies:
@@ -38,10 +38,10 @@ flutter_launcher_icons:
   android: true
   ios: false
   image_path: assets/sa-traders-logo.jpg
-  adaptive_icon_background: '#05637F'
+  adaptive_icon_background: '#5741CB'
   adaptive_icon_foreground: assets/sa-traders-logo.jpg
 flutter_native_splash:
-  color: '#05637F'
+  color: '#5741CB'
   image: assets/sa-traders-logo.jpg
   android: true
   ios: false

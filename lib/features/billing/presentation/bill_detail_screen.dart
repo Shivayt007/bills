@@ -1,3 +1,4 @@
+import '../../../core/theme/glass_design.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
@@ -20,7 +21,8 @@ import '../../inventory/presentation/customer_material_statement_screen.dart';
 final billDetailProvider = FutureProvider.autoDispose.family<Map<String,dynamic>?, String>((ref, id) => ref.watch(billingRepositoryProvider).get('bills', id));
 
 class BillDetailScreen extends ConsumerStatefulWidget {
-  const BillDetailScreen({super.key, required this.billNo});
+  const BillDetailScreen({super.key, required this.billNo,this.initialTab=0});
+  final int initialTab;
   final String billNo;
   @override ConsumerState<BillDetailScreen> createState() => _BillDetailScreenState();
 }
@@ -85,16 +87,17 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
 
       body: SafeArea(top: false, child: Center(child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 720),
-        child: DefaultTabController(length: 4, child: Column(children: [
-          Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-            child: Row(children: [
-              Expanded(child: Text('${b['name'] ?? 'Customer'}',
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.titleMedium)),
-              const SizedBox(width: 8),
-              Text(b['status'] == 'closed' ? 'Closed' : 'Open',
-                style: TextStyle(color: p.accent, fontWeight: FontWeight.bold)),
-            ])),
+        child: DefaultTabController(length: 4,initialIndex:widget.initialTab, child: Column(children: [
+          Padding(padding:const EdgeInsets.symmetric(horizontal:16,vertical:6),
+            child:GlassCard(padding:const EdgeInsets.all(12),child:Row(children:[
+              Icon(Icons.person_outline,color:p.accent),
+              const SizedBox(width:12),
+              Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                Text("${b['name']??'Customer'}",maxLines:1,overflow:TextOverflow.ellipsis,style:Theme.of(context).textTheme.titleMedium),
+                if('${b['place']??''}'.isNotEmpty)Text('${b['place']}',maxLines:1,overflow:TextOverflow.ellipsis,style:Theme.of(context).textTheme.bodySmall),
+              ])),
+              Text(b['status']=='closed'?'Closed':'Open',style:TextStyle(color:b['status']=='closed'?p.muted:p.positive,fontWeight:FontWeight.bold)),
+            ]))),
           TabBar(
             labelPadding: EdgeInsets.symmetric(horizontal: 3),
             indicatorSize: TabBarIndicatorSize.tab,
@@ -105,37 +108,37 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
           ),
           Expanded(child: TabBarView(children: [
             _section('summary', [
-              Container(padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(color: AppColors.teal,
-                  borderRadius: BorderRadius.circular(AppRadius.hero)),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('Amount due',style:TextStyle(color:Colors.white70,fontSize:16)),
-                  if (active != null) Text('Cycle #${active['index']} · ${displayDate(active['start_date'])} – ${displayDate(active['end_date'])}',
-                    style: const TextStyle(color: Colors.white70)),
-                  const SizedBox(height:5),
-                  FittedBox(fit:BoxFit.scaleDown,child:Text(_money(b['pending'] as num),
-                    style:const TextStyle(color:Colors.white,fontSize:42,fontWeight:FontWeight.w900))),
-                  const SizedBox(height:10),
-                  Text('Total ${_money(b['total_due'] as num)}  ·  Paid ${_money(b['total_paid'] as num)}',
-                    style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w700)),
-                  const SizedBox(height:10),
-                  Text(cycles.isEmpty ? 'No rental cycles yet' : pendingCycles.isEmpty ? 'All started cycles paid' :
-                    '${pendingCycles.length} ${pendingCycles.length==1?'cycle':'cycles'} pending',
-                    style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w800)),
-                  if(pendingCycles.isNotEmpty) Text(
-                    'Oldest: Cycle #${pendingCycles.first.index} · '
-                    '${displayDate(pendingCycles.first.cycle['start_date'])} – '
-                    '${displayDate(pendingCycles.first.cycle['end_date'])} · '
-                    '${_money(pendingCycles.first.pending)}',
-                    style:const TextStyle(color:Colors.white70)),
-                  if ((b['advance_locked'] as num? ?? 0)>0) Padding(
-                    padding:const EdgeInsets.only(top:7),
-                    child:Text('${b['settlement']!=null?'Deposit refunded':'Advance deposit'} ${_money(b['advance_locked'] as num)}',
-                      style:const TextStyle(color:Colors.white70))),
-                ])),
-              const SizedBox(height:14),
-              _paymentButton(b, cycles, pendingCycles),
-              const SizedBox(height:14),
+              MidnightBalance(label:'Amount due',amount:_money(b['pending'])),
+              const SizedBox(height:12),
+              GlassCard(padding:const EdgeInsets.all(14),child:Column(children:[
+                Row(children:[
+                  for(final entry in {'Total':b['total_due'],'Paid':b['total_paid'],'Due':b['pending']}.entries)
+                    Expanded(child:Column(children:[
+                      Text(entry.key,style:Theme.of(context).textTheme.bodySmall),
+                      const SizedBox(height:5),
+                      FittedBox(fit:BoxFit.scaleDown,child:Text(_money(entry.value),
+                        style:TextStyle(fontWeight:FontWeight.w800,fontSize:18,color:entry.key=='Paid'?p.positive:p.ink)))
+                    ])),
+                ]),
+                if(b['total_due']>0)...[
+                  const SizedBox(height:14),
+                  LinearProgressIndicator(value:((b['total_paid'] as num)/(b['total_due'] as num)).clamp(0.0,1.0).toDouble(),
+                    semanticsLabel:'Share paid',minHeight:7,borderRadius:BorderRadius.circular(8),backgroundColor:p.border),
+                ],
+              ])),
+              const SizedBox(height:12),
+              _designCard('Rental summary',Icons.calendar_month_outlined,[
+                if(active!=null)...[
+                  _pair('Cycle', "#${active['index']} · ${b['cycle_days']??30} days"),
+                  Text("${displayDate(active['start_date'])} – ${displayDate(active['end_date'])}"),
+                ],
+                _pair(b['settlement']==null?'Deposit':'Refunded',_money(b['advance_locked']??0)),
+                const Divider(),
+                Text(cycles.isEmpty?'No rental cycles yet':pendingCycles.isEmpty?'All started cycles paid':
+                  "${pendingCycles.length} pending · Oldest #${pendingCycles.first.index} · ${_money(pendingCycles.first.pending)}",
+                  style:TextStyle(color:pendingCycles.isEmpty?p.positive:p.warning)),
+              ]),
+              const SizedBox(height:12),
               _designCard('Customer details',Icons.person_outline,[
                 _pair('Name','${b['name']??'—'}'),
                 _pair('Mobile','${b['mobile']??'—'}'),
@@ -174,11 +177,6 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
               ]),
             ]),
             _section('materials', [
-              FilledButton.icon(
-                onPressed: b['settlement']!=null ? null : () => _materialChange(context, ref, b, isReturn: true),
-                icon: const Icon(Icons.keyboard_return),
-                label: const Text('Record return')),
-              const SizedBox(height: 8),
               OutlinedButton.icon(
                 onPressed: b['settlement']!=null ? null : () => _materialChange(context, ref, b, isReturn: false),
                 icon: const Icon(Icons.add), label: const Text('Add material')),
@@ -218,7 +216,7 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
               ]),
             ]),
             _section('payments', [
-                  _paymentButton(b, cycles, pendingCycles),
+
                 if(overview.unallocatedCredit>0) Padding(
                   padding:const EdgeInsets.only(top:10),
                   child:Text('${_money(overview.unallocatedCredit)} in payments could not be assigned to a cycle. Review payment history.',
@@ -242,6 +240,18 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
           ]),
             ]),
           ])),
+          if(b['settlement']==null) Padding(padding:const EdgeInsets.fromLTRB(12,8,12,10),
+            child:Row(children:[
+              Expanded(flex:6,child:FilledButton(
+                style:FilledButton.styleFrom(padding:const EdgeInsets.symmetric(horizontal:6)),
+                onPressed:()=>_recordPayment(context,ref,b,cycles,selectedCycle:pendingCycles.firstOrNull?.cycle),
+                child:const FittedBox(fit:BoxFit.scaleDown,child:Text('Receive payment')))),
+              const SizedBox(width:8),
+              Expanded(flex:5,child:OutlinedButton(
+                style:OutlinedButton.styleFrom(padding:const EdgeInsets.symmetric(horizontal:6)),
+                onPressed:()=>_materialChange(context,ref,b,isReturn:true),
+                child:const FittedBox(fit:BoxFit.scaleDown,child:Text('Return items')))),
+            ])),
         ])),
       ))),
     );
@@ -251,14 +261,6 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
     key: PageStorageKey('bill-$billNo-$name'),
     padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
     children: children,
-  );
-
-  Widget _paymentButton(Map<String, dynamic> bill, List<Map> cycles,
-      List<CyclePaymentView> pending) => FilledButton.icon(
-    onPressed: bill['settlement']!=null ? null : () => _recordPayment(context, ref, bill, cycles,
-      selectedCycle: pending.firstOrNull?.cycle),
-    icon: const Icon(Icons.payments_outlined),
-    label: const Text('Record payment'),
   );
 
   Widget _designCard(String title, IconData icon, List<Widget> children) {

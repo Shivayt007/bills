@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 abstract final class AppColors {
-  static const teal = Color(0xFF0F766E), paleBlue = Color(0xFFA2BBCF);
-  static const navy = Color(0xFF0F172A), deepTeal = Color(0xFF07445B);
+  static const teal = Color(0xFF5741CB), paleBlue = Color(0xFFC1B6FF);
+  static const navy = Color(0xFF110F29), deepTeal = Color(0xFF332771);
   static const gray = Color(0xFF586B78), softGray = Color(0xFFAAAAAA);
-  static const ink = Color(0xFF16272E), canvas = Color(0xFFF5F7FA);
-  static const surface = Colors.white, surfaceTint = Color(0xFFE8F3F6);
-  static const border = Color(0xFFDCE7EC), green = Color(0xFF087655);
+  static const ink = Color(0xFF1D1937), canvas = Color(0xFFF7F6FF);
+  static const surface = Colors.white, surfaceTint = Color(0xFFEDEAFF);
+  static const border = Color(0xFFDFD9F5), green = Color(0xFF087655);
   static const amber = Color(0xFF9A5718), red = Color(0xFFB4233B);
 }
 abstract final class AppSpace {
@@ -32,9 +32,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
     subtle: AppColors.surfaceTint, border: AppColors.border, ink: AppColors.ink,
     muted: AppColors.gray, accent: AppColors.teal, positive: AppColors.green,
     warning: AppColors.amber, danger: AppColors.red);
-  static const dark = AppPalette(canvas: Color(0xFF0C141D), surface: Color(0xFF172330),
-    subtle: Color(0xFF223442), border: Color(0xFF354B5B), ink: Color(0xFFF0F5F7),
-    muted: Color(0xFFB9C9D2), accent: Color(0xFF75D5EF), positive: Color(0xFF6DE2B4),
+  static const dark = AppPalette(canvas: Color(0xFF09091D), surface: Color(0xFF16152F),
+    subtle: Color(0xFF252244), border: Color(0xFF39365E), ink: Color(0xFFF8F7FF),
+    muted: Color(0xFFC1BEDA), accent: Color(0xFFBBAAFF), positive: Color(0xFF81F0C4),
     warning: Color(0xFFFFC984), danger: Color(0xFFFF8296));
   static AppPalette of(BuildContext context) => Theme.of(context).extension<AppPalette>()!;
   @override AppPalette copyWith({Color? canvas, Color? surface, Color? subtle, Color? border,
@@ -59,10 +59,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
   }
 }
 class AppThemeController extends ValueNotifier<ThemeMode> {
-  AppThemeController() : super(ThemeMode.system);
+  AppThemeController() : super(ThemeMode.dark);
   Future<void> load() async {
     final saved = (await SharedPreferences.getInstance()).getString('theme_mode');
-    value = ThemeMode.values.where((mode) => mode.name == saved).firstOrNull ?? ThemeMode.system;
+    value = ThemeMode.values.where((mode) => mode.name == saved).firstOrNull ?? ThemeMode.dark;
   }
   Future<void> setMode(ThemeMode mode) async {
     value = mode;
@@ -111,12 +111,15 @@ ThemeData buildTheme([Brightness brightness = Brightness.light]) {
         borderSide: BorderSide(color: p.border)),
       focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.control),
         borderSide: BorderSide(color: p.accent, width: 2))),
+    dividerColor: p.border,
+    bottomSheetTheme: BottomSheetThemeData(backgroundColor:p.surface,dragHandleColor:p.muted),
     filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(
-      minimumSize: const Size(48, 48), shape: const StadiumBorder(),
+      backgroundColor:const Color(0xFF6045D8),foregroundColor:Colors.white,
+      minimumSize: const Size(48, 48), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
       padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 13),
       textStyle: const TextStyle(fontWeight: FontWeight.w800))),
     outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(
-      minimumSize: const Size(48, 48), shape: const StadiumBorder(),
+      minimumSize: const Size(48, 48), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12))),
     floatingActionButtonTheme: FloatingActionButtonThemeData(
       backgroundColor: p.accent, foregroundColor: scheme.onPrimary),

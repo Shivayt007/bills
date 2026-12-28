@@ -28,10 +28,10 @@ class _HomeShellState extends State<HomeShell> {
 
   @override Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width >= 840;
-    final screens = [HomeScreen(onNavigate: select), const BillsScreen(),
+    final screens = [HomeScreen(onNavigate: select,onCreate:()=>_chooseCreate(context)), const BillsScreen(),
       const CustomersScreen(), const InventoryScreen(), const MoreScreen()];
     final pages = IndexedStack(index: index, children: screens);
-    final create = index < 2 ? GlassPillButton(onPressed: () => _chooseCreate(context),
+    final create = index == 1 ? GlassPillButton(onPressed: () => _chooseCreate(context),
       icon: Icons.add, label: 'New') : null;
     if (wide) {
       return Scaffold(body: SafeArea(child: Row(children: [

@@ -56,7 +56,7 @@ void main() {
       }
       tester.view.physicalSize=Size(width,844);await tester.pumpAndSettle();
       expect(find.text('Amount due'), findsOneWidget);
-      expect(find.text('Record payment'), findsOneWidget);
+      expect(find.text('Receive payment'), findsOneWidget);
       for (final entry in const {
         'Cycles': 'Rental cycles',
         'Materials': 'With customer',
@@ -67,8 +67,10 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text(entry.value), findsOneWidget);
         expect(find.text('Invoice'), findsOneWidget);
+        expect(find.text('Receive payment').hitTestable(),findsOneWidget);
+        expect(find.text('Return items').hitTestable(),findsOneWidget);
         if (entry.key == 'Materials') {
-          expect(find.text('Record return'), findsOneWidget);
+          expect(find.text('Return items'), findsOneWidget);
           expect(find.text('Add material'), findsOneWidget);
         }
         expect(tester.takeException(), isNull);
@@ -124,7 +126,7 @@ void main() {
       home:RepaintBoundary(key:boundary,
         child:const BillDetailScreen(billNo:'2504')))));
     await tester.pumpAndSettle();
-    expect(find.text('Record payment'),findsWidgets);
+    expect(find.text('Receive payment'),findsWidgets);
     expect(tester.takeException(),isNull);
     await tester.runAsync(()async{
       final image=await (boundary.currentContext!.findRenderObject()

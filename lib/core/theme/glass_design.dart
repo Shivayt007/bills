@@ -4,12 +4,12 @@ import 'app_theme.dart';
 
 /// Shared visual layer. Business values and navigation live in their features.
 abstract final class GlassColors {
-  static const primary = Color(0xFF0F766E);
-  static const secondary = Color(0xFFA2BBCF);
+  static const primary = Color(0xFF5741CB);
+  static const secondary = Color(0xFFC1B6FF);
   static const neutral = Color(0xFFAAAAAA);
   static const ink = Color(0xFF14313E);
-  static const canvasTop = Color(0xFFE6F9FC);
-  static const canvasBottom = Color(0xFFF5FBFD);
+  static const canvasTop = Color(0xFFF1EEFF);
+  static const canvasBottom = Color(0xFFFBFAFF);
   static const pending = Color(0xFF97511B);
   static const received = Color(0xFF086B51);
   static const dueToday = Color(0xFF805B08);
@@ -23,14 +23,14 @@ class GlassBackdrop extends StatelessWidget {
     return Stack(children: [
       Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(
         gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
-          colors: dark ? const [Color(0xFF0B1D29),Color(0xFF142D3A),Color(0xFF101A25)]
-            : const [GlassColors.canvasTop,Color(0xFFDCF3F7),GlassColors.canvasBottom])))),
+          colors: dark ? const [Color(0xFF10102B),Color(0xFF09091D),Color(0xFF09091D)]
+            : const [GlassColors.canvasTop,Color(0xFFECE8FF),GlassColors.canvasBottom])))),
       Positioned(top: -130, right: -105, width: 320, height: 320,
-        child: _Glow(color: dark ? const Color(0x3333A6BA) : const Color(0x9999E5EE))),
+        child: _Glow(color: dark ? const Color(0x337557FF) : const Color(0x99D7D0FF))),
       Positioned(top: 260, left: -150, width: 300, height: 300,
-        child: _Glow(color: dark ? const Color(0x223D9BB0) : const Color(0x887ABCCA))),
+        child: _Glow(color: dark ? const Color(0x225F4AF8) : const Color(0x88D5CDFF))),
       Positioned(bottom: 80, right: -110, width: 270, height: 270,
-        child: _Glow(color: dark ? const Color(0x224AB1C0) : const Color(0x778FD6E2))),
+        child: _Glow(color: dark ? const Color(0x227752D8) : const Color(0x77CEC5FF))),
       child,
     ]);
   }
@@ -59,9 +59,9 @@ class GlassCard extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: shape,
         gradient: LinearGradient(begin: Alignment.topLeft,end: Alignment.bottomRight,
-          colors: dark ? const [Color(0xDD203D4D),Color(0xCC192D3C)]
-            : const [Color(0xEFFFFFFF),Color(0xBFE9F7FA)]),
-        border: Border.all(color: dark ? const Color(0x557BB5C5) : Colors.white,
+          colors: dark ? const [Color(0xDD211F43),Color(0xCC16152F)]
+            : const [Color(0xEFFFFFFF),Color(0xBFF2F0FF)]),
+        border: Border.all(color: dark ? const Color(0x55958AE4) : Colors.white,
           width: 1.2),
         boxShadow: [BoxShadow(color: dark ? const Color(0x35000000)
           : const Color(0x1C367C91),blurRadius: 18,offset: const Offset(0,7))]),
@@ -88,11 +88,11 @@ class GlassPillButton extends StatelessWidget {
       child:Material(color:Colors.transparent,child:Ink(
         decoration:BoxDecoration(borderRadius:BorderRadius.circular(99),
           gradient:LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,
-            colors:secondary ? (dark ? const [Color(0xFF294858),Color(0xFF203744)]
+            colors:secondary ? (dark ? const [Color(0xFF353159),Color(0xFF242043)]
               : const [Color(0xEFFFFFFF),Color(0xCFE5F4F8)])
-              : const [Color(0xFF1686A2),GlassColors.primary,Color(0xFF07485F)]),
+              : const [Color(0xFF775AF9),GlassColors.primary,Color(0xFF482DBB)]),
           border:Border.all(color:secondary ? (dark ? const Color(0x777CB4C4) : Colors.white)
-            : const Color(0xB3A9F2FC)),
+            : const Color(0xB3CABEFF)),
           boxShadow:const [BoxShadow(color:Color(0x24346E83),blurRadius:10,offset:Offset(0,4))]),
         child:InkWell(onTap:onPressed,borderRadius:BorderRadius.circular(99),
           child:ConstrainedBox(constraints:const BoxConstraints(minHeight:48),
@@ -141,8 +141,8 @@ class GlassBottomNavigation extends StatelessWidget {
     return SafeArea(top:false,child:Container(
       margin:const EdgeInsets.fromLTRB(12,4,12,8),padding:const EdgeInsets.all(5),
       decoration:BoxDecoration(borderRadius:BorderRadius.circular(28),
-        color:dark ? const Color(0xE5223B4B) : const Color(0xE9F4FCFE),
-        border:Border.all(color:dark ? const Color(0x6678B6C7) : Colors.white,width:1.3),
+        color:dark ? const Color(0xE51B1938) : const Color(0xE9FAF8FF),
+        border:Border.all(color:dark ? const Color(0x66958AE4) : Colors.white,width:1.3),
         boxShadow:const [BoxShadow(color:Color(0x2534697B),blurRadius:18,offset:Offset(0,5))]),
       child:Row(children:List.generate(labels.length,(i) {
         final selected = index == i;
@@ -151,8 +151,8 @@ class GlassBottomNavigation extends StatelessWidget {
             borderRadius:BorderRadius.circular(24),onTap:()=>onSelected(i),
             child:Container(height:56,decoration:BoxDecoration(
               borderRadius:BorderRadius.circular(24),
-              gradient:selected ? const LinearGradient(colors:[Color(0xFF108879),GlassColors.primary]) : null,
-              border:selected ? Border.all(color:const Color(0x99B5F4FB)) : null),
+              gradient:selected ? const LinearGradient(colors:[Color(0xFF7154E9),GlassColors.primary]) : null,
+              border:selected ? Border.all(color:const Color(0x99C1B6FF)) : null),
               child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[
                 Icon(icons[i],size:22,color:selected?Colors.white:p.ink),
                 FittedBox(fit:BoxFit.scaleDown,child:Text(labels[i],maxLines:1,style:TextStyle(fontSize:11,fontWeight:FontWeight.w800,
@@ -161,4 +161,46 @@ class GlassBottomNavigation extends StatelessWidget {
       })),
     ));
   }
+}
+
+/// The site drawing scales with the card without requiring a bitmap.
+class MidnightBalance extends StatelessWidget {
+  const MidnightBalance({super.key,required this.label,required this.amount,this.footer});
+  final String label,amount;
+  final Widget? footer;
+  @override Widget build(BuildContext context)=>Container(
+    clipBehavior:Clip.antiAlias,
+    decoration:BoxDecoration(borderRadius:BorderRadius.circular(22),
+      border:Border.all(color:const Color(0xFF9986FF)),
+      gradient:const LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,
+        colors:[Color(0xFF6249DC),Color(0xFF34278E),Color(0xFF1E1958)])),
+    child:CustomPaint(painter:const _BuildingLines(),child:Padding(
+      padding:const EdgeInsets.all(20),
+      child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+        Text(label,style:const TextStyle(color:Colors.white,fontSize:16,fontWeight:FontWeight.w600)),
+        const SizedBox(height:5),
+        FittedBox(alignment:Alignment.centerLeft,fit:BoxFit.scaleDown,
+          child:Text(amount,style:const TextStyle(fontSize:39,fontWeight:FontWeight.w900,
+            color:Colors.white,letterSpacing:-1))),
+        if(footer!=null)...[const SizedBox(height:14),footer!]
+      ]))));
+}
+
+class _BuildingLines extends CustomPainter {
+  const _BuildingLines();
+  @override void paint(Canvas canvas,Size size){
+    final w=size.width,h=size.height;
+    final pen=Paint()..color=const Color(0x77CEC6FF)..strokeWidth=0.9;
+    for(final offset in [0.0,.24]){
+      final x=w*(.83+offset),y=h*(.16+offset);
+      for(final side in [-1,1]){
+        for(var i=0;i<=6;i++){
+          final a=Offset(x+side*i*w*.052,y+i*h*.073);
+          canvas.drawLine(a,Offset(a.dx,h),pen);
+          canvas.drawLine(Offset(x,y+i*h*.18),Offset(x+side*w*.312,y+h*(.438+i*.18)),pen);
+        }
+      }
+    }
+  }
+  @override bool shouldRepaint(_BuildingLines oldDelegate)=>false;
 }

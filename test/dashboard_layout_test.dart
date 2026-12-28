@@ -45,6 +45,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(find.text('Rental overview'), findsOneWidget);
+      for(final label in ['New bill','Receive','Issue','Return']){
+        expect(find.text(label).hitTestable(),findsOneWidget);
+      }
       expect(find.text('₹7,200.00'), findsWidgets);
       if (width == 390) {
         await tester.runAsync(() async {

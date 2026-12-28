@@ -85,8 +85,8 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
         : key == 'mobile' ? TextInputType.phone : TextInputType.text,
       decoration: InputDecoration(labelText: label, hintText: hint,
         prefixIcon: icon == null ? null : Icon(icon, color: p.accent, size: 20),
-        filled: true, fillColor: dark ? const Color(0xAA243B49)
-          : const Color(0xD8F8FDFE),
+        filled: true, fillColor: dark ? const Color(0xAA272349)
+          : const Color(0xD8FAF9FF),
         border: border, enabledBorder: border,
         focusedBorder: border.copyWith(borderSide: BorderSide(color: p.accent,width: 2))),
       validator: (v) {

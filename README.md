@@ -129,7 +129,7 @@ Port the exact rounding points, event ordering, cycle boundaries and field defau
 
 ## UI, invoices and shop identity
 
-`lib/core/theme/app_theme.dart` defines primary teal `#0F766E`, pale blue `#A2BBCF`, light canvas `#F5F7FA`, dark canvas `#0C141D`, Roboto, Material 3, spacing 4/8/12/16/24/32, 16-pixel control and 22-pixel card radii. `glass_design.dart` provides restrained glass surfaces and pill controls. Maintain contrast in both themes and horizontal scrolling for spreadsheet tables; see `docs/flutter-design-system.md`.
+`lib/core/theme/app_theme.dart` defines Midnight violet `#5741CB`, lavender `#BBAAFF`, light canvas `#F7F6FF`, dark canvas `#09091D`, Roboto, Material 3, spacing 4/8/12/16/24/32, 16-pixel control and 22-pixel card radii. `glass_design.dart` provides restrained glass surfaces and pill controls. Maintain contrast in both themes and horizontal scrolling for spreadsheet tables; see `docs/flutter-design-system.md`.
 
 Rental invoices display S.A Traders, `Vijayanagaram, Gandhi Street, Medavakkam, Chennai`, phones `7904846694 / 9790894776`, customer/site, selected cycle dates, item/qty/amount, payments, pending and configurable terms (`settings/terms_invoice`). An upcoming cycle is an **advance preview** and is not added to due until it starts. PDF/image export uses the selected cycle. Column Box invoices show item/qty/amount, size beneath box names, transport/labour/advance/balance; no per-piece rates.
 
@@ -186,3 +186,9 @@ These are **proposed follow-ups, not shipped features or release promises**. Upd
 - New rental review warns about unverified or insufficient catalog stock. This is an advisory check for the six piece-count items. Wood remains size-based.
 - Materials can share a text issue slip for the initial load and a text slip for each addition or return. These reflect the bill history and are separate from numbered transport documents. A grouped return has one slip per bill allocation.
 - Added narrow navigation, customer-ledger and cash-book widget tests. Device, live Firebase and rules verification remain separate.
+
+### 2.2.0 (31) · Midnight
+- Default appearance is dark when there is no saved theme. Existing light, dark and system preferences remain available under More. Shared controls, surfaces, navigation and form accents use violet.
+- Home shows outstanding active rental charges and today's dated rental receipts, with New bill, Receive, Issue and Return shortcuts. Select an open bill to reach Materials. Recent open bills sort newest first.
+- Bill details keeps its four tabs. Receive payment and Return items stay within reach on unsettled bills. The progress bar represents paid share of total charges. No schema, financial calculation or permission changes.
+- Phone tests check that shortcuts and persistent actions can be tapped.

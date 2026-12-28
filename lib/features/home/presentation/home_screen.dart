@@ -1,4 +1,4 @@
-import 'dart:ui';
+import '../../billing/presentation/bill_form_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers.dart';
@@ -11,7 +11,8 @@ import '../../notifications/data/reminder_service.dart';
 import '../../notifications/presentation/notifications_screen.dart';
 
 class HomeScreen extends ConsumerWidget {
-  const HomeScreen({super.key,required this.onNavigate});
+  const HomeScreen({super.key,required this.onNavigate,this.onCreate});
+  final VoidCallback? onCreate;
   final ValueChanged<int> onNavigate;
 
   @override Widget build(BuildContext context,WidgetRef ref) {
@@ -33,15 +34,31 @@ class HomeScreen extends ConsumerWidget {
       DateTime.utc(today.year,today.month,today.day))['today']??[];
     final dueToday=todayItems.fold<double>(0,(v,row)=>v+((row['balance'] as num?)?.toDouble()??0));
     final dueNumbers=todayItems.map((item)=>'${item['billNo']}').toSet();
-    final reduceMotion=MediaQuery.disableAnimationsOf(context);
+    final collected=bills.expand((b)=>(b['payments'] as List? ?? const []).cast<Map>())
+      .where((row)=>(row['payment_date']??row['date'])==dateKey(today))
+      .fold<double>(0,(sum,row)=>sum+((row['amount'] as num?)??0));
+    active.sort((a,b)=>'${b['created_at']??b['start_date']}'.compareTo('${a['created_at']??a['start_date']}'));
+    Future<void> movement(bool back) async {
+      final id=await showModalBottomSheet<String>(context:context,showDragHandle:true,
+        builder:(sheet)=>SafeArea(child:ListView(shrinkWrap:true,children:[
+          Padding(padding:const EdgeInsets.all(16),child:Text(back?'Return to which bill?':'Issue on which bill?',style:Theme.of(sheet).textTheme.titleLarge)),
+          if(active.isEmpty)const ListTile(title:Text('No open rental bills')),
+          for(final b in active)ListTile(leading:const Icon(Icons.receipt_long_outlined),
+            title:Text("${b['name']} · #${b['bill_no']}"),subtitle:Text("${b['place']??''}"),
+            onTap:()=>Navigator.pop(sheet,"${b['bill_no']}")),
+        ])));
+      if(id!=null&&context.mounted)await Navigator.push(context,MaterialPageRoute(
+        builder:(_)=>BillDetailScreen(billNo:id,initialTab:2)));
+    }
     final p=AppPalette.of(context);
     void openAlerts()=>Navigator.push(context,
       MaterialPageRoute(builder:(_)=>const NotificationsScreen()));
     return GlassBackdrop(child:Scaffold(backgroundColor:Colors.transparent,
       appBar:AppBar(backgroundColor:Colors.transparent,
         title:Row(children:[
-          ClipRRect(borderRadius:BorderRadius.circular(10),
-            child:Image.asset('assets/sa-traders-logo.jpg',height:38,width:38,fit:BoxFit.cover)),
+          Container(width:38,height:38,alignment:Alignment.center,
+            decoration:BoxDecoration(color:p.subtle,border:Border.all(color:p.accent),borderRadius:BorderRadius.circular(12)),
+            child:Text('SA',style:TextStyle(color:p.accent,fontWeight:FontWeight.w900,fontSize:18))),
           const SizedBox(width:10),
           const Flexible(child:Text('S.A Traders',maxLines:1,overflow:TextOverflow.ellipsis)),
         ]),
@@ -51,30 +68,28 @@ class HomeScreen extends ConsumerWidget {
         await ref.refresh(billsProvider.future);
       },child:ListView(key:const PageStorageKey('dashboard-scroll'),
         padding:const EdgeInsets.fromLTRB(16,8,16,110),children:[
-          Text('YOUR BUSINESS TODAY',style:Theme.of(context).textTheme.labelMedium?.copyWith(
-            color:p.accent,letterSpacing:1.3,fontWeight:FontWeight.w800)),
-          const SizedBox(height:8),
-          Text('Rental overview',style:Theme.of(context).textTheme.headlineLarge),
-          const SizedBox(height:18),
-          _OutstandingCard(amount:pending,count:active.length,
-            reduceMotion:reduceMotion,onViewBills:()=>onNavigate(1)),
+          Text('Rental overview',style:Theme.of(context).textTheme.titleMedium),
           const SizedBox(height:12),
-          LayoutBuilder(builder:(context,constraints) {
-            final narrow=constraints.maxWidth<345;
-            final width=narrow ? constraints.maxWidth : (constraints.maxWidth-12)/2;
-            return Wrap(spacing:12,runSpacing:12,children:[
-              SizedBox(width:width,child:_MetricCard(label:'Received',value:moneyLabel(paid),
-                icon:Icons.south_west_rounded,tint:p.positive,onTap:()=>onNavigate(1))),
-              SizedBox(width:width,child:_MetricCard(label:'Due Today',value:moneyLabel(dueToday),
-                icon:Icons.calendar_today_outlined,tint:p.warning,onTap:openAlerts)),
-            ]);
-          }),
-          const SizedBox(height:12),
-          Wrap(spacing:8,runSpacing:6,children:[
-            ActionChip(avatar:const Icon(Icons.payments_outlined,size:18),label:const Text('Customer payments'),onPressed:()=>onNavigate(2)),
-            ActionChip(avatar:const Icon(Icons.inventory_2_outlined,size:18),label:const Text('Stock'),onPressed:()=>onNavigate(3)),
+          MidnightBalance(label:'Outstanding',amount:moneyLabel(pending),
+            footer:Wrap(spacing:12,runSpacing:4,children:[
+              const Text('Collected today',style:TextStyle(color:Colors.white)),
+              Text(moneyLabel(collected),style:const TextStyle(color:Colors.white,fontWeight:FontWeight.bold)),
+            ])),
+          const SizedBox(height:20),
+          Row(children:[
+            _action(context,'New bill',Icons.note_add_outlined,onCreate??()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const BillFormScreen()))),
+            _action(context,'Receive',Icons.south_west_rounded,()=>onNavigate(2)),
+            _action(context,'Issue',Icons.send_outlined,()=>movement(false)),
+            _action(context,'Return',Icons.undo_rounded,()=>movement(true)),
           ]),
           const SizedBox(height:18),
+          GlassCard(onTap:openAlerts,padding:const EdgeInsets.all(16),child:Column(children:[
+            Row(children:[const Expanded(child:Text('Due today')),Flexible(child:FittedBox(fit:BoxFit.scaleDown,
+              child:Text(moneyLabel(dueToday),style:TextStyle(color:p.warning,fontWeight:FontWeight.bold))))]),
+            const Divider(height:22),
+            Wrap(spacing:12,children:[Text('${active.length} active bills'),Text('Received ${moneyLabel(paid)}')])
+          ])),
+          const SizedBox(height:12),
           Row(children:[Expanded(child:Text('Recent Bills',
             style:Theme.of(context).textTheme.titleLarge)),
             TextButton(onPressed:()=>onNavigate(1),child:const Text('View all'))]),
@@ -92,75 +107,17 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-class _OutstandingCard extends StatelessWidget {
-  const _OutstandingCard({required this.amount,required this.count,
-    required this.reduceMotion,required this.onViewBills});
-  final double amount;
-  final int count;
-  final bool reduceMotion;
-  final VoidCallback onViewBills;
-  @override Widget build(BuildContext context)=>ClipRRect(
-    borderRadius:BorderRadius.circular(24),child:BackdropFilter(
-      filter:ImageFilter.blur(sigmaX:8,sigmaY:8),
-      child:Container(
-        decoration:BoxDecoration(borderRadius:BorderRadius.circular(24),
-          gradient:const LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,
-            colors:[Color(0xDC1994AE),Color(0xE705637F),Color(0xF0084D66)]),
-          border:Border.all(color:const Color(0xD7C6F7FC),width:1.3),
-          boxShadow:const [BoxShadow(color:Color(0x393D8094),blurRadius:20,offset:Offset(0,8))]),
-        child:Stack(clipBehavior:Clip.hardEdge,children:[
-          Positioned(top:-88,right:-36,width:230,height:230,
-            child:IgnorePointer(child:Container(decoration:BoxDecoration(
-              shape:BoxShape.circle,border:Border.all(color:const Color(0x44FFFFFF)),
-              gradient:const RadialGradient(colors:[Color(0x66E6FFFF),
-                Color(0x20FFFFFF),Color(0x00FFFFFF)]))))),
-          Positioned(top:19,right:21,width:35,height:35,
-            child:IgnorePointer(child:Container(decoration:BoxDecoration(
-              shape:BoxShape.circle,border:Border.all(color:const Color(0x77FFFFFF)),
-              gradient:const LinearGradient(colors:[Color(0x88FFFFFF),
-                Color(0x13FFFFFF)]))))),
-          Positioned(bottom:-100,left:-70,width:210,height:210,
-            child:IgnorePointer(child:Container(decoration:const BoxDecoration(
-              shape:BoxShape.circle,gradient:RadialGradient(colors:[
-                Color(0x33C3FAFF),Color(0x00FFFFFF)]))))),
-          Padding(padding:const EdgeInsets.all(22),child:Column(
-            crossAxisAlignment:CrossAxisAlignment.start,children:[
-              const Text('Total Outstanding',style:TextStyle(color:Colors.white,
-                fontSize:16,fontWeight:FontWeight.w700)),
-              const SizedBox(height:7),
-              AnimatedSwitcher(duration:reduceMotion?Duration.zero:AppMotion.standard,
-                child:FittedBox(key:ValueKey(amount),fit:BoxFit.scaleDown,
-                  alignment:Alignment.centerLeft,
-                  child:Text(moneyLabel(amount),maxLines:1,
-                    style:const TextStyle(color:Colors.white,fontSize:39,fontWeight:FontWeight.w900)))),
-              const SizedBox(height:16),
-              Row(children:[const Icon(Icons.receipt_long_outlined,color:Colors.white,size:18),
-                const SizedBox(width:7),Expanded(child:Text('$count active rental bills',
-                  style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w700))),
-                IconButton(onPressed:onViewBills,tooltip:'View active bills',
-                  icon:const Icon(Icons.arrow_forward,color:Colors.white))]),
-            ])),
-        ]))));
-}
-
-class _MetricCard extends StatelessWidget {
-  const _MetricCard({required this.label,required this.value,required this.icon,
-    required this.tint,required this.onTap});
-  final String label,value;
-  final IconData icon;
-  final Color tint;
-  final VoidCallback onTap;
-  @override Widget build(BuildContext context)=>GlassCard(onTap:onTap,padding:const EdgeInsets.all(16),
-    child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      Icon(icon,color:tint,size:22),
-      const SizedBox(height:10),
-      FittedBox(fit:BoxFit.scaleDown,alignment:Alignment.centerLeft,
-        child:Text(value,maxLines:1,style:Theme.of(context).textTheme.titleLarge?.copyWith(
-          color:AppPalette.of(context).ink,fontWeight:FontWeight.w900))),
-      const SizedBox(height:4),
-      Text(label,maxLines:1,style:Theme.of(context).textTheme.bodyMedium?.copyWith(
-        color:AppPalette.of(context).ink,fontWeight:FontWeight.w700)),
-    ]));
+Widget _action(BuildContext context,String label,IconData icon,VoidCallback tap){
+  final p=AppPalette.of(context);
+  return Expanded(child:InkWell(onTap:tap,borderRadius:BorderRadius.circular(16),
+    child:Column(children:[
+      Container(width:56,height:56,decoration:BoxDecoration(shape:BoxShape.circle,
+        border:Border.all(color:p.border),gradient:LinearGradient(begin:Alignment.topLeft,
+        end:Alignment.bottomRight,colors:[p.subtle,p.surface])),
+        child:Icon(icon,color:p.accent,size:25)),
+      const SizedBox(height:7),
+      FittedBox(fit:BoxFit.scaleDown,child:Text(label,style:TextStyle(color:p.ink,fontSize:13,fontWeight:FontWeight.w700))),
+    ])));
 }
 
 class _BillTile extends StatelessWidget {
@@ -183,9 +140,9 @@ class _BillTile extends StatelessWidget {
             child:Icon(Icons.receipt_long_outlined,color:p.accent,size:20)),
           const SizedBox(width:10),
           Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            Text('Bill #${bill['bill_no']}',maxLines:1,overflow:TextOverflow.ellipsis,
-              style:Theme.of(context).textTheme.titleMedium),
             Text(display,maxLines:1,overflow:TextOverflow.ellipsis,
+              style:Theme.of(context).textTheme.titleMedium),
+            Text('Bill #${bill['bill_no']}',maxLines:1,overflow:TextOverflow.ellipsis,
               style:Theme.of(context).textTheme.bodySmall),
           ])),
           const SizedBox(width:6),
