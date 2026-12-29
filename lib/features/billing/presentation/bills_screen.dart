@@ -1,3 +1,4 @@
+import '../../../core/widgets/records.dart';
 import '../../column_box/data/column_box_repository.dart';
 import '../../column_box/presentation/column_box_invoice_screen.dart';
 import '../domain/billing_calculator.dart';
@@ -101,7 +102,7 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
                     openBill(context,'${b['bill_no']}',isCustom:b['_kind']=='Custom');
                   }
                 }),
-              separatorBuilder: (_, _) => const SizedBox(height: AppSpace.xs))),
+              separatorBuilder: (_, _) => const SizedBox.shrink())),
       ])),
     );
   }
@@ -115,34 +116,7 @@ class _BillRow extends StatelessWidget {
     final name = '${bill['name'] ?? 'Customer'}'.trim();
     final display = name.isEmpty ? 'Customer' : name;
     final closed = bill['status'] == 'closed';
-    return Semantics(button: true, label: 'Open bill ${bill['bill_no']} for $display',
-      child: AppSurface(child: InkWell(onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.card), child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: AppSpace.xxs),
-          child: Row(children: [
-            CircleAvatar(radius: 23, backgroundColor: AppPalette.of(context).subtle,
-              child: Text(display[0].toUpperCase(), style: TextStyle(
-                color: AppPalette.of(context).accent, fontWeight: FontWeight.w900))),
-            const SizedBox(width: AppSpace.sm),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(display, maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: AppSpace.xxs),
-              Text('${bill['_kind']??'Rental'} #${bill['bill_no']} · ${bill['place'] ?? '—'}',
-                maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.bodySmall),
-            ])),
-            const SizedBox(width: AppSpace.xs),
-            Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              Text(moneyLabel(bill['pending'] ?? 0), maxLines: 1,
-                style: TextStyle(fontWeight: FontWeight.w900,
-                  color: closed ? AppPalette.of(context).muted : AppPalette.of(context).danger)),
-              const SizedBox(height: AppSpace.xxs),
-              StatusPill(label: closed ? 'CLOSED' : bill['pending']==0?'PAID':'OPEN',
-                color: closed ? AppColors.gray : AppColors.green),
-            ]),
-          ]),
-        ))),
-    );
+    return AccountRow(display,"${bill['_kind']??'Rental'} #${bill['bill_no']} · ${bill['place']??'—'}",
+      moneyLabel(bill['pending']??0),closed?'Closed':bill['pending']==0?'Paid':'Due',onTap,settled:bill['pending']==0);
   }
 }

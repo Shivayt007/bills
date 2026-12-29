@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 abstract final class AppColors {
-  static const teal = Color(0xFF5741CB), paleBlue = Color(0xFFC1B6FF);
+  static const teal = Color(0xFF4F46E5), paleBlue = Color(0xFFC1B6FF);
   static const navy = Color(0xFF110F29), deepTeal = Color(0xFF332771);
-  static const gray = Color(0xFF586B78), softGray = Color(0xFFAAAAAA);
-  static const ink = Color(0xFF1D1937), canvas = Color(0xFFF7F6FF);
-  static const surface = Colors.white, surfaceTint = Color(0xFFEDEAFF);
-  static const border = Color(0xFFDFD9F5), green = Color(0xFF087655);
+  static const gray = Color(0xFF52647C), softGray = Color(0xFFAAAAAA);
+  static const ink = Color(0xFF14213A), canvas = Color(0xFFF6F8FC);
+  static const surface = Colors.white, surfaceTint = Color(0xFFEEF2FF);
+  static const border = Color(0xFFE2E8F0), green = Color(0xFF087655);
   static const amber = Color(0xFF9A5718), red = Color(0xFFB4233B);
 }
 abstract final class AppSpace {
@@ -32,9 +32,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
     subtle: AppColors.surfaceTint, border: AppColors.border, ink: AppColors.ink,
     muted: AppColors.gray, accent: AppColors.teal, positive: AppColors.green,
     warning: AppColors.amber, danger: AppColors.red);
-  static const dark = AppPalette(canvas: Color(0xFF09091D), surface: Color(0xFF16152F),
-    subtle: Color(0xFF252244), border: Color(0xFF39365E), ink: Color(0xFFF8F7FF),
-    muted: Color(0xFFC1BEDA), accent: Color(0xFFBBAAFF), positive: Color(0xFF81F0C4),
+  static const dark = AppPalette(canvas: Color(0xFF0B1120), surface: Color(0xFF141F33),
+    subtle: Color(0xFF21304B), border: Color(0xFF2E405A), ink: Color(0xFFF8F7FF),
+    muted: Color(0xFFB3C2D9), accent: Color(0xFFA5B4FC), positive: Color(0xFF81F0C4),
     warning: Color(0xFFFFC984), danger: Color(0xFFFF8296));
   static AppPalette of(BuildContext context) => Theme.of(context).extension<AppPalette>()!;
   @override AppPalette copyWith({Color? canvas, Color? surface, Color? subtle, Color? border,
@@ -81,8 +81,8 @@ ThemeData buildTheme([Brightness brightness = Brightness.light]) {
       onError: dark ? AppColors.navy : Colors.white, outline: p.border);
   final type = (dark ? Typography.material2021().white : Typography.material2021().black).copyWith(
     headlineLarge: TextStyle(fontSize: 34, height: 1.1, fontWeight: FontWeight.w900, color: p.ink),
-    headlineMedium: TextStyle(fontSize: 28, height: 1.15, fontWeight: FontWeight.w800, color: p.ink),
-    titleLarge: TextStyle(fontSize: 21, height: 1.2, fontWeight: FontWeight.w800, color: p.ink),
+    headlineMedium: TextStyle(fontSize: 25, height: 1.15, fontWeight: FontWeight.w700, color: p.ink),
+    titleLarge: TextStyle(fontSize: 20, height: 1.2, fontWeight: FontWeight.w700, color: p.ink),
     titleMedium: TextStyle(fontSize: 17, height: 1.25, fontWeight: FontWeight.w700, color: p.ink),
     bodyLarge: TextStyle(fontSize: 16, height: 1.4, color: p.ink),
     bodyMedium: TextStyle(fontSize: 14, height: 1.4, color: p.ink),
@@ -92,7 +92,7 @@ ThemeData buildTheme([Brightness brightness = Brightness.light]) {
     colorScheme: scheme, extensions: [p], textTheme: type, scaffoldBackgroundColor: p.canvas,
     appBarTheme: AppBarTheme(backgroundColor: p.canvas, foregroundColor: p.ink,
       elevation: 0, centerTitle: false, surfaceTintColor: Colors.transparent,
-      titleTextStyle: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: p.ink)),
+      titleTextStyle: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: p.ink)),
     cardTheme: CardThemeData(color: p.surface, surfaceTintColor: Colors.transparent,
       elevation: 0, margin: const EdgeInsets.symmetric(vertical: 4),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.card),
@@ -100,7 +100,7 @@ ThemeData buildTheme([Brightness brightness = Brightness.light]) {
     navigationBarTheme: NavigationBarThemeData(backgroundColor: p.surface,
       surfaceTintColor: Colors.transparent, indicatorColor: p.subtle, height: 72,
       labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(fontSize: 11,
-        fontWeight: states.contains(WidgetState.selected) ? FontWeight.w800 : FontWeight.w600,
+        fontWeight: states.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w600,
         color: states.contains(WidgetState.selected) ? p.accent : p.muted))),
     inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: p.surface,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
@@ -116,10 +116,10 @@ ThemeData buildTheme([Brightness brightness = Brightness.light]) {
     tabBarTheme: TabBarThemeData(labelColor:p.accent,unselectedLabelColor:p.muted,indicatorColor:p.accent,dividerColor:p.border),
     bottomSheetTheme: BottomSheetThemeData(backgroundColor:p.surface,dragHandleColor:p.muted),
     filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(
-      backgroundColor:const Color(0xFF6045D8),foregroundColor:Colors.white,
+      backgroundColor:const Color(0xFF4F46E5),foregroundColor:Colors.white,
       minimumSize: const Size(48, 48), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.control)),
       padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 13),
-      textStyle: const TextStyle(fontWeight: FontWeight.w800))),
+      textStyle: const TextStyle(fontWeight: FontWeight.w700))),
     outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(
       minimumSize: const Size(48, 48), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.control)),
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12))),

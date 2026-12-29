@@ -14,7 +14,7 @@ This README is the project handoff and a platform-neutral behavior specification
 | Bill details | Fixed Summary, Cycles, Materials and Payments tabs with a persistent Invoice shortcut. Total due/paid/pending with oldest unpaid cycle, pending periods with dates and remaining amounts, per-cycle Paid/Partly paid/Pending status and preselected payment/invoice actions, customer-wide open-bill summary, material activity timeline, quick actions and password-protected edit/close/delete menu | `lib/features/billing/presentation/bill_detail_screen.dart`, `domain/bill_detail_view.dart` |
 | Customer materials | Bill Details opens a separate white material statement: each open bill has six current non-wood balances and its active single-cycle rent; the final row totals quantities and one-cycle rents. Share the full-width paper as a photo. | `lib/features/inventory/domain/material_holdings.dart`, `presentation/customer_material_statement_screen.dart` |
 | Inventory | One row for every open rental bill across customers, with customer, bill no, date, site, six non-wood quantities and total; separate stock editors, including wood | `lib/features/inventory/` |
-| Rental invoice | Choose any accrued cycle or preview the next cycle; share PDF/image; customer/shop details, terms, item/qty/amount, due/paid/pending; no rate column or wood size breakdown | `lib/features/invoice/presentation/invoice_screen.dart` |
+| Rental invoice | Choose any accrued cycle or preview the next cycle; share PDF/image; customer/shop details, terms, item/qty/rate/amount, due/paid/pending | `lib/features/invoice/presentation/invoice_screen.dart` |
 | Column Box | Separate list, create/edit, centring and manually sized boxes, day-based totals, invoice/PDF/print, mark paid, delete with five-second Undo | `lib/features/column_box/` |
 | Other records | Custom one-time shop bills and payments, delivery/return slips and challans, reports and payment CSV sharing | `lib/features/custom_bills/`, `slips/`, `reports/` |
 | Alerts | Overdue, due today, upcoming seven days, detected-payment suggestions and reminder history; links to exact bills | `lib/features/notifications/` |
@@ -161,6 +161,13 @@ These are **proposed follow-ups, not shipped features or release promises**. Upd
 **Default documentation rule:** Every future project update must update this README in the same commit/PR: shipped feature status, affected screens, Firestore fields, calculations, tests, setup/build and roadmap. For maintenance-only work add a changelog entry explaining the change. `AGENTS.md` makes this the default for coding agents. This is a living specification, not an automatic reflection of uncommitted code.
 
 ## Documentation changelog
+
+### 2.6.0 (36) · Mobile workspace and accounts
+
+- Slate and indigo light/dark surfaces, standard navigation and shared compact account rows. Home includes a Reports shortcut. Customers combines rentals, unconverted shop and column box bills by exact mobile digits. Missing numbers remain separate. The statement lists balances by type. Payments are dated where available with shareable allocation receipts, box totals, separate split receipts and a deposit register. Refunds remain part of settlement only.
+- Split receipt suggestions follow displayed order and cap each cycle and bill in paise. Review before saving. Return sheets can fill the selected bill or all matching open bills including wood. Review remaining quantities and excess payments before confirming.
+- Inventory filters by customer, site, bill or equipment. Stock alerts flag unknown counts, shortages and 10% or less remaining per item or wood size.
+- Reports filter dated rental and shop payments and expenses by day or month, group receipts by method and export CSV. Current balances include box bills. Net collections exclude undated box payments, refundable advances and unapplied credits. No schema or rent changes.
 
 ### 2.5.1 (35) · Custom invoices and phone layouts
 

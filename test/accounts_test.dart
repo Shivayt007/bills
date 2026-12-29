@@ -1,3 +1,6 @@
+import '../lib/features/inventory/presentation/inventory_screen.dart';
+import '../lib/features/reports/presentation/reports_screen.dart';
+import '../lib/features/column_box/data/column_box_repository.dart';
 import '../lib/features/notifications/presentation/notifications_screen.dart';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -40,6 +43,10 @@ void main() {
  await tester.pumpWidget(const SizedBox.shrink());
  await tester.pumpWidget(ProviderScope(key:UniqueKey(),overrides:[
  billsProvider.overrideWith((ref)=>Stream.value(rows)),
+ columnBoxBillsProvider.overrideWith((ref)=>Stream.value([])),
+ expensesProvider.overrideWith((ref)=>Stream.value([])),
+ inventoryProvider.overrideWith((ref)=>Stream.value([])),
+ movementProvider.overrideWith((ref)=>Stream.value([])),
  hydratedBillsProvider.overrideWith((ref)=>rows),
  settingsProvider.overrideWith((ref)=>Stream.value([])),
  slipsProvider.overrideWith((ref)=>Stream.value([])),
@@ -63,6 +70,8 @@ void main() {
  await snap('customers');
  await tap('Kumar');
  await snap('account');
+ await tap('Deposits');
+ expect(find.text('Rental deposits held'),findsOneWidget);
  await tap('Payments');
  expect(find.text('No payments yet'),findsOneWidget);
  await show(const CustomBillScreen());
@@ -74,6 +83,13 @@ void main() {
  expect(find.text('Share image'),findsOneWidget);
  expect(find.text('Loading'),findsOneWidget);
  await snap('custom-invoice');
+ await show(const ReportsScreen());
+ await snap('reports');
+ await tap('Day');
+ await show(const InventoryScreen());
+ await snap('inventory');
+ await tap('Stock');
+ expect(find.text('Material stock'),findsOneWidget);
  await show(const SlipsScreen());
  await tap('New document');
  await tap('DELIVERY');

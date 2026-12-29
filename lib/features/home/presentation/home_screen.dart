@@ -1,3 +1,4 @@
+import '../../reports/presentation/reports_screen.dart';
 import '../../billing/presentation/bill_form_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -71,11 +72,12 @@ class HomeScreen extends ConsumerWidget {
         title:Row(children:[
           Container(width:38,height:38,alignment:Alignment.center,
             decoration:BoxDecoration(color:p.subtle,border:Border.all(color:p.accent),borderRadius:BorderRadius.circular(12)),
-            child:Text('SA',style:TextStyle(color:p.accent,fontWeight:FontWeight.w900,fontSize:18))),
+            child:Text('SA',style:TextStyle(color:p.accent,fontWeight:FontWeight.w700,fontSize:18))),
           const SizedBox(width:10),
           const Flexible(child:Text('S.A Traders',maxLines:1,overflow:TextOverflow.ellipsis)),
         ]),
-        actions:[IconButton(tooltip:'Notifications',onPressed:openAlerts,
+        actions:[IconButton(tooltip:'Reports',icon:const Icon(Icons.insights_outlined),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const ReportsScreen()))),
+          IconButton(tooltip:'Notifications',onPressed:openAlerts,
           icon:const Icon(Icons.notifications_active_outlined))]),
       body:AppPageWidth(child:RefreshIndicator(onRefresh:() async {
         await ref.refresh(billsProvider.future);
@@ -162,7 +164,7 @@ class _BillTile extends StatelessWidget {
           const SizedBox(width:6),
           Column(crossAxisAlignment:CrossAxisAlignment.end,children:[
             Text(moneyLabel(pending),maxLines:1,
-              style:TextStyle(fontWeight:FontWeight.w900,color:p.ink)),
+              style:TextStyle(fontWeight:FontWeight.w700,color:p.ink)),
             const SizedBox(height:4),
             GlassStatusChip(status:state),
           ]),

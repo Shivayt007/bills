@@ -585,7 +585,7 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
     final chosen = Map<String, int>.from(draft.effectiveCycles);
     var split = initial;
     String? error;
-    final date = DateTime.now().toUtc();
+    final date = shopDay();
     return showDialog<List<ReturnAllocation>>(context: context, builder: (dialog) =>
       StatefulBuilder(builder: (dialog, refresh) {
         final preview = <Widget>[];
@@ -636,7 +636,15 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
                     refresh(() => error = '$e');
                   }
                 }),
+              const SizedBox(height:10),
               Text(parts.isEmpty ? 'Return removed from this bill' : parts.join(' · ')),
+              Text('Still out after return',style:Theme.of(dialog).textTheme.labelLarge),
+              if(!hasOutstandingStock(after))const Text('All items returned'),
+              for(final spec in materialCatalog)if(after['balance_qty'][spec.key]>0)
+                Text("${spec.label} · ${after['balance_qty'][spec.key]}"),
+              for(final spec in woodCatalog)if((after['balance_wood'][spec.key] as Map).isNotEmpty)
+                Text("${spec.label} · ${woodToText(after['balance_wood'][spec.key])}"),
+              if(after['total_paid']>after['total_due'])Text("Review excess payment of ${_money(after['total_paid']-after['total_due'])}",style:TextStyle(color:AppPalette.of(dialog).danger)),
               Text('Due ${_money(before['pending'] as num)} → ${_money(after['pending'] as num)}',
                 style: TextStyle(color: AppPalette.of(context).accent)),
             ])));

@@ -1,3 +1,8 @@
+import 'customer_book.dart';
+import 'column_box/data/column_box_repository.dart';
+import 'column_box/presentation/column_box_invoice_screen.dart';
+import 'billing/presentation/bill_detail_screen.dart';
+import '../core/constants.dart';
 import '../core/widgets/records.dart';
 import '../core/theme/glass_design.dart';
 import 'package:flutter/material.dart';
@@ -13,8 +18,8 @@ import 'notifications/presentation/notifications_screen.dart';
 
 typedef RowData = Map<String,dynamic>;
 final expensesProvider=StreamProvider((ref)=>ref.watch(billingRepositoryProvider).watch('expenses'));
-String phone(Map row)=>'${row['mobile']??''}'.replaceAll(RegExp(r'\D'),'');
-String accountKey(Map row)=>phone(row).isEmpty?'bill:${row['bill_no']}':phone(row);
+String phone(Map row)=>contactDigits(row['mobile']);
+String accountKey(Map row)=>phone(row).isEmpty?"${row['kind']}:${row['bill_no']}":phone(row);
 double outstanding(List<RowData> bills)=>bills.fold<double>(0,(sum,b)=>sum+(b['pending'] as num));
 Future<void> shareText(String text) async {
   await SharePlus.instance.share(ShareParams(text:text));
@@ -28,8 +33,9 @@ class _Customers extends ConsumerState<CustomersScreen>{
   String query=''; int filter=0;
   @override Widget build(BuildContext context){
     final state=ref.watch(billsProvider);
+    final shop=ref.watch(customBillsProvider),box=ref.watch(columnBoxBillsProvider);
     final accounts=<String,List<RowData>>{};
-    for(final b in ref.watch(hydratedBillsProvider)){
+    for(final b in ref.watch(bookProvider)){
       accounts.putIfAbsent(accountKey(b),()=>[]).add(b);
     }
     final rows=accounts.entries.where((e)=>filter==0||(outstanding(e.value)>0)==(filter==1)).where((e)=>e.value.any((b)=>
@@ -37,14 +43,14 @@ class _Customers extends ConsumerState<CustomersScreen>{
       ..sort((a,b)=>outstanding(b.value).compareTo(outstanding(a.value)));
     return Scaffold(appBar:AppBar(title:const Text('Customers')),body:Column(children:[
       RecordSearch(filter,(v)=>setState(()=>filter=v),(v)=>setState(()=>query=v)),
-      if(state.hasError) TextButton(onPressed:()=>ref.invalidate(billsProvider),child:const Text('Retry loading customers'))
-      else if(state.isLoading) const LinearProgressIndicator()
-      else if(rows.isEmpty) const Text('No matching rental customers')
+      if(state.hasError||shop.hasError||box.hasError) TextButton(onPressed:(){ref.invalidate(billsProvider);ref.invalidate(customBillsProvider);ref.invalidate(columnBoxBillsProvider); },child:const Text('Retry loading customers'))
+      else if(state.isLoading||shop.isLoading||box.isLoading) const LinearProgressIndicator()
+      else if(rows.isEmpty) const Text('No matching customers')
       else Expanded(child:ListView.builder(padding:const EdgeInsets.symmetric(horizontal:12),itemCount:rows.length,
         itemBuilder:(context,i){
           final row=rows[i],b=row.value.first;
           final balance=outstanding(row.value),n=row.value.length;
-          return AccountRow("${b['name']??'Customer'}","${b['mobile']??''}\n$n rental ${n==1?'bill':'bills'}",moneyLabel(balance),balance>0?'Due':'Settled',
+          return AccountRow("${b['name']??'Customer'}","${b['mobile']??''}\n$n ${n==1?'bill':'bills'}",moneyLabel(balance),balance>0?'Due':'Settled',
             ()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>Ledger(row.key))),settled:balance<=0);
         }))
     ]));
@@ -55,35 +61,69 @@ class Ledger extends ConsumerWidget{
   const Ledger(this.id,{super.key});
   final String id;
   @override Widget build(BuildContext context,WidgetRef ref){
-    final bills=ref.watch(hydratedBillsProvider).where((b)=>accountKey(b)==id).toList();
-    if(bills.isEmpty)return Scaffold(appBar:AppBar(),body:const Center(child:Text('No rental bills available')));
+    final bills=ref.watch(bookProvider).where((b)=>accountKey(b)==id).toList();
+    if(bills.isEmpty)return Scaffold(appBar:AppBar(),body:const Center(child:Text('No bills available')));
     final first=bills.first,number=phone(first),due=outstanding(bills);
     final receipts=ref.watch(settingsProvider).asData?.value.map((r)=>r['value']).whereType<Map>()
-      .where((r)=>r['kind']=='split_payment_receipt'&&number.isNotEmpty&&r['customer_mobile']==number).toList()??<Map>[];
-    final summary=["S.A Traders · ${first['name']}","Rental balance ${moneyLabel(due)}",
-      for(final b in bills)"#${b['bill_no']} · ${moneyLabel(b['pending'])} due"].join('\n');
+      .where((r)=>r['kind']=='split_payment_receipt'&&number.isNotEmpty&&contactDigits(r['customer_mobile'])==number).toList()??<Map>[];
+    final rentals=bills.where((b)=>b['kind']=='Rental').toList();
+    final payments=paymentBook(bills);
+    final held=heldDeposit(bills);
+    final active=rentals.where((b)=>b['status']!='closed').toList();
+    final collectible=bills.any((b)=>b['kind']!='Box'&&b['status']!='closed'&&b['pending']>0);
+    final balanceLabel=bills.length==rentals.length?'Rental balance':'Total balance';
+    final summary=["S.A Traders · ${first['name']}","$balanceLabel ${moneyLabel(due)}",
+      "Rental deposits held ${moneyLabel(held)}",
+      for(final b in bills)"${b['kind']} #${b['bill_no']} · ${b['place']??''} · Total ${moneyLabel(b['total_due']??0)} · Paid ${moneyLabel(b['total_paid'])} · Due ${moneyLabel(b['pending'])}"].join('\n');
+    void open(RowData b){
+      if(b['kind']=='Box'){
+        Navigator.push(context,MaterialPageRoute(builder:(_)=>ColumnBoxInvoiceScreen(billId:b['id'])));
+      }else{openBill(context,"${b['bill_no']}",isCustom:b['kind']=='Shop');}
+    }
     return Scaffold(appBar:AppBar(title:Text("${first['name']}"),actions:[
       IconButton(tooltip:'Share statement',icon:const Icon(Icons.share_outlined),onPressed:()=>shareText(summary))]),
-      body:DefaultTabController(length:3,child:NestedScrollView(headerSliverBuilder:(_,__)=>[SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.all(16),child:Column(children:[
- MidnightBalance(label:'Rental balance',amount:moneyLabel(due),footer:Text('$number  ·  ${bills.length} ${bills.length==1?"bill":"bills"}',style:const TextStyle(color:Colors.white))),
+      body:DefaultTabController(length:4,child:NestedScrollView(headerSliverBuilder:(_,__)=>[SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.all(16),child:Column(children:[
+ MidnightBalance(label:balanceLabel,amount:moneyLabel(due),footer:Text('$number  ·  ${bills.length} ${bills.length==1?"bill":"bills"}',style:const TextStyle(color:Colors.white))),
  const SizedBox(height:18),
  Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
- if(number.isNotEmpty&&due>0) AccountAction(Icons.payments_outlined,'Receive payment',()=>manualReceipt(context,number)),
+ if(number.isNotEmpty&&collectible) AccountAction(Icons.payments_outlined,'Receive payment',()=>manualReceipt(context,number)),
  if(number.length==10||number.length==12) AccountAction(Icons.chat_outlined,'WhatsApp',()async{
           final ok=await launchUrl(Uri.https('wa.me',number.length==10?'91$number':number,{'text':summary}),mode:LaunchMode.externalApplication);
           if(!ok&&context.mounted)await shareText(summary);
         }),
- AccountAction(Icons.inventory_2_outlined,'Materials',()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>CustomerMaterialStatementScreen(customerBill:first))))
+ if(rentals.isNotEmpty)AccountAction(Icons.inventory_2_outlined,'Materials',()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>CustomerMaterialStatementScreen(customerBill:rentals.first))))
  ])])))],body:Column(children:[
- const TabBar(labelPadding:EdgeInsets.zero,tabs:[Tab(text:'Bills'),Tab(text:'Payments'),Tab(text:'Receipts')]),
+ const TabBar(isScrollable:true,tabAlignment:TabAlignment.start,labelPadding:EdgeInsets.symmetric(horizontal:12),tabs:[Tab(text:'Bills'),Tab(text:'Payments'),Tab(text:'Deposits'),Tab(text:'Receipts')]),
  Expanded(child:TabBarView(children:[
- ListView(padding:EdgeInsets.zero,children:[for(final b in bills)AccountRow("#${b['bill_no']}","Paid ${moneyLabel(b['total_paid'])}",moneyLabel(b['pending']),"${b['status']??'open'}",()=>openBill(context,"${b['bill_no']}"),settled:b['pending']==0)]),
+ ListView(padding:const EdgeInsets.all(12),children:[
+ DetailLine('Total billed',moneyLabel(sumField(bills,'total_due'))),
+ DetailLine('Payments & box advances',moneyLabel(sumField(bills,'total_paid'))),
+ for(final b in bills)AccountRow("${b['kind']} #${b['bill_no']}","${b['place']??''}\nPaid ${moneyLabel(b['total_paid'])}",moneyLabel(b['pending']),b['pending']==0?'Settled':'Due',()=>open(b),settled:b['pending']==0),
+ if(active.isNotEmpty)const SectionTitle('Returns by bill'),
+ for(final b in active)ListTile(contentPadding:EdgeInsets.zero,title:Text("Rental #${b['bill_no']}"),subtitle:Text([
+ for(final spec in materialCatalog)if((b['balance_qty']?[spec.key]??0)>0)"${spec.label} × ${b['balance_qty'][spec.key]}",
+ for(final spec in woodCatalog)if((b['balance_wood']?[spec.key] as Map?)?.isNotEmpty==true)"${spec.label} ${woodToText(Map<String,int>.from(b['balance_wood'][spec.key]))}"
+ ].join(' · ')),trailing:const Icon(Icons.assignment_return_outlined),
+ onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>BillDetailScreen(billNo:"${b['bill_no']}",initialTab:2,initialReturn:true))))
+ ]),
  ListView(padding:EdgeInsets.zero,children:[
- if(bills.every((b)=>(b['payments'] as List).isEmpty))const ListTile(title:Text('No payments yet')),
-        for(final b in bills)for(final p in (b['payments'] as List).reversed)
-          ListTile(title:Text("#${b['bill_no']} · ${moneyLabel(p['amount'])}"),
-            subtitle:Text("${displayDate(p['payment_date']??p['date'])} · ${p['method']??''}")),
-         ]),ListView(padding:EdgeInsets.zero,children:[if(receipts.isEmpty)const ListTile(title:Text('No split receipts yet')),
+ if(payments.isEmpty)const ListTile(title:Text('No payments yet')),
+ for(final p in payments)ListTile(title:Text("${p['kind']} #${p['bill_no']} · ${moneyLabel(p['amount'])}"),
+ subtitle:Text("${displayDate(p['payment_date'])} · ${p['method']??'Cash'}"),trailing:const Icon(Icons.share_outlined),
+ onTap:()=>shareText(["S.A Traders · Payment receipt","${first['name']} · ${p['kind']} #${p['bill_no']}",
+ "${displayDate(p['payment_date'])} · ${p['method']??'Cash'}","Received ${moneyLabel(p['amount'])}",if(p['cycle_index']!=null)"Cycle ${p['cycle_index']}",if(p['payment_id']!=null)"Ref ${p['payment_id']}"].join('\n'))),
+ for(final b in bills.where((b)=>b['kind']=='Box'))ListTile(title:Text("${b['bill_no']} · ${moneyLabel(b['total_paid'])}"),subtitle:const Text('Box total including advance · no instalment dates'),onTap:()=>open(b))
+ ]),
+ ListView(padding:const EdgeInsets.all(16),children:[
+ DetailLine('Rental deposits held',moneyLabel(held)),
+ const Text('Refundable deposits stay separate from rent. Record a refund at final settlement.'),
+ for(final b in rentals)if(amountOf(b['advance_locked'])>0)ListTile(contentPadding:EdgeInsets.zero,
+ title:Text("#${b['bill_no']} · ${moneyLabel(b['advance_locked'])}"),
+ subtitle:Text(b['settlement']?['deposit_refunded']!=null?"Refunded ${moneyLabel(b['settlement']['deposit_refunded'])} · ${displayDate(b['settlement']['date'])}":b['status']=='closed'?'Closed · verify refund':'Held'),
+ trailing:const Icon(Icons.chevron_right),onTap:()=>open(b)),
+ for(final b in bills.where((b)=>b['kind']!='Rental'))DetailLine("${b['bill_no']} · ${b['kind']=='Shop'?'Advance billed':'Advance paid'}",moneyLabel(b['boxAdvance']??customCharges(b)['Advance (one rent)']!))
+ ]),
+ ListView(padding:EdgeInsets.zero,children:[if(receipts.isEmpty)const ListTile(title:Text('No split receipts yet')),
         for(final r in receipts)ListTile(title:Text(moneyLabel(r['amount'])),
           subtitle:Text(displayDate(r['payment_date'])),trailing:const Icon(Icons.share_outlined),
           onTap:()=>shareText(["S.A Traders · Original receipt","${r['customer_name']} · ${displayDate(r['payment_date'])}",

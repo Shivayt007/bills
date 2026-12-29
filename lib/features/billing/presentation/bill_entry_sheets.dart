@@ -192,6 +192,27 @@ class _MaterialFormState extends State<_MaterialForm> {
   bool applyToCurrentCycle = false;
   int? effectiveCycle;
   String? error;
+  void fillReturns(bool all){
+    final source=all?availableBills:[widget.bill];
+    setState((){
+      error=null;
+      for(final spec in materialCatalog){
+        final count=source.fold<int>(0,(v,b)=>v+((b['balance_qty']?[spec.key] as num?)?.toInt()??0));
+        qty[spec.key]=count;
+        qtyInputs[spec.key]!.text='$count';
+      }
+      for(final spec in woodCatalog){
+        final sizes=<String,int>{};
+        for(final b in source){
+          for(final entry in (b['balance_wood']?[spec.key] as Map? ?? const {}).entries){
+            final key='${entry.key}';
+            sizes[key]=(sizes[key]??0)+(entry.value as num).toInt();
+          }
+        }
+        wood[spec.key]!.text=sizes.isEmpty?'':woodToText(sizes);
+      }
+    });
+  }
   List<Map> get availableBills => [widget.bill, ...widget.otherBills];
   int availableQty(String key) => availableBills.fold(0, (n, b) =>
     n + (((b['balance_qty'] as Map?)?[key] as num?)?.toInt() ?? 0));
@@ -255,7 +276,7 @@ class _MaterialFormState extends State<_MaterialForm> {
     for (final spec in woodCatalog) {
       final value = wood[spec.key]!.text.trim();
       final parsed = parseWoodSizes(value);
-      if (value.isNotEmpty && parsed.isEmpty) {
+      if (value.isNotEmpty && (!validWoodEntry(value)||parsed.isEmpty)) {
         setState(() => error = 'Check the ${spec.label} sizes. Example: 8×5+10×2.');
         return;
       }
@@ -317,6 +338,11 @@ class _MaterialFormState extends State<_MaterialForm> {
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: Text('Also checking ${widget.otherBills.length} other open bill(s) for this customer. Review the bill-by-bill split before saving.',
             style: Theme.of(context).textTheme.bodyMedium)),
+        if(widget.isReturn&&widget.initial==null&&(materials.isNotEmpty||woods.isNotEmpty))
+          Wrap(spacing:6,children:[
+            TextButton.icon(onPressed:()=>fillReturns(false),icon:const Icon(Icons.done_all),label:const Text('Fill this bill')),
+            if(widget.otherBills.isNotEmpty)TextButton(onPressed:()=>fillReturns(true),child:const Text('Fill all open bills'))
+          ]),
         if (widget.isReturn && start != null) DropdownButtonFormField<int>(
           value: (effectiveCycle ?? cycle + 1).clamp(1, cycle + 1).toInt(),
           isExpanded: true,
