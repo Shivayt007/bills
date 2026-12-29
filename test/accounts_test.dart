@@ -1,3 +1,4 @@
+import '../lib/features/notifications/presentation/notifications_screen.dart';
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
@@ -67,8 +68,12 @@ void main() {
  await show(const CustomBillScreen());
  await snap('shop');
  await tap('Kumar');
- expect(find.text('Second rent charge'),findsOneWidget);
+ expect(find.text('Advance (one rent)'),findsOneWidget);
  await snap('shop-detail');
+ await tap('Invoice');
+ expect(find.text('Share image'),findsOneWidget);
+ expect(find.text('Loading'),findsOneWidget);
+ await snap('custom-invoice');
  await show(const SlipsScreen());
  await tap('New document');
  await tap('DELIVERY');
@@ -78,6 +83,9 @@ void main() {
  await tester.pumpAndSettle();
  await tap('Review');
  expect(find.text('Jackey'),findsOneWidget);
+ await show(Scaffold(body:Padding(padding:const EdgeInsets.all(32),child:ReminderActions(hasPhone:true,call:(){},message:(){},view:(){}))));
+ expect(tester.getCenter(find.text('Call')).dy,tester.getCenter(find.text('WhatsApp')).dy);
+ expect(tester.getCenter(find.text('Call')).dy,tester.getCenter(find.text('View bill')).dy);
  expect(tester.takeException(),isNull);
  });
  }

@@ -1,3 +1,4 @@
+import 'custom_invoice.dart';
 import '../../../core/widgets/entry_steps.dart';
 import '../../../core/widgets/records.dart';
 import 'package:flutter/material.dart';
@@ -39,7 +40,8 @@ class _CustomList extends ConsumerState<CustomBillScreen>{
  Widget details(BuildContext context,Map<String,dynamic>b){
  final total=customBillTotal(b),paid=paidOn(b),due=(total-paid).clamp(0,double.infinity);
  final rent=calculateRent(billQuantities(b),parseBillWood(b),b);
- return Scaffold(appBar:AppBar(title:Text("Custom bill #${b['bill_no']}")),
+ return Scaffold(appBar:AppBar(title:FittedBox(fit:BoxFit.scaleDown,child:Text("Custom bill #${b['bill_no']}")),actions:[
+ TextButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>CustomInvoice(bill:b,paid:paid))),child:const Text('Invoice'))]),
  bottomNavigationBar:due<=0?null:SafeArea(child:Padding(padding:const EdgeInsets.all(16),child:FilledButton.icon(onPressed:()=>_payment(context,ref,b),icon:const Icon(Icons.payments_outlined),label:const Text('Receive payment')))),
  body:ListView(padding:const EdgeInsets.all(16),children:[
  Text("${b['name']??'Customer'}",style:Theme.of(context).textTheme.titleLarge),
@@ -50,9 +52,8 @@ class _CustomList extends ConsumerState<CustomBillScreen>{
  const SectionTitle('Items and charges'),
  for(final line in rent.materialLines)if(line['qty']!=0)DetailLine("${line['label']} · ${line['qty']} pcs",moneyLabel(line['amount'])),
  for(final line in rent.woodLines)if(line['pieces']!=0)DetailLine("${line['label']} · ${line['total_feet']} ft\n${line['text']}",moneyLabel(line['amount'])),
- if(rent.rentTotal!=0)DetailLine('Second rent charge',moneyLabel(rent.rentTotal)),
- DetailLine('Transport & handling',moneyLabel(moneyRound(total-2*rent.rentTotal))),
- const Divider(),DetailLine('Grand total',moneyLabel(total)),
+ const Divider(),
+ for(final e in customCharges(b).entries)DetailLine(e.key,moneyLabel(e.value)),
  const SectionTitle('Payment history'),
  if(historyRows(b['payments']).isEmpty)const Text('No payments yet'),
     ...historyRows(b['payments']).asMap().entries.map((e)=>ListTile(

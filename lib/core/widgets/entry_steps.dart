@@ -75,8 +75,6 @@ class _EntryStepsState extends State<EntrySteps>{
  for(final s in [...materialCatalog,...woodCatalog]){b[s.rateField]=double.tryParse(value(s.rateField))??s.defaultRate;}
  for(final s in woodCatalog){b[s.key]=value(s.key);}
  for(final k in ['transport_up_trips','transport_down_trips']){b[k]=int.tryParse(value(k))??0;}
- final rent=calculateRent(billQuantities(b),parseBillWood(b),b).rentTotal;
- final total=customBillTotal(b);
- return Column(children:[const Divider(),DetailLine('Rent × 2',moneyLabel(2*rent)),DetailLine('Transport & handling',moneyLabel(moneyRound(total-2*rent))),DetailLine('Grand total',moneyLabel(total))]);
+ return Column(children:[const Divider(),for(final e in customCharges(b).entries)DetailLine(e.key,moneyLabel(e.value))]);
  }
 }

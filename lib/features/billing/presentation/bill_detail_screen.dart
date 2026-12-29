@@ -163,7 +163,7 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
               _designCard('Customer account',Icons.people_outline,[
                 Text('${customerBills.length} open bills · ${_money(customerPending)} combined pending',
                   style:Theme.of(context).textTheme.titleMedium),
-                ExpansionTile(tilePadding:EdgeInsets.zero,
+                ExpansionTile(key:PageStorageKey('$billNo-customer'),tilePadding:EdgeInsets.zero,
                   title:const Text('View customer bills'),children:[
                     for(final row in customerBills) ListTile(
                       contentPadding:EdgeInsets.zero,
@@ -188,7 +188,7 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
             ]),
             _section('materials', [
               _holdings(b),
-              ExpansionTile(title:const Text('Material history'),leading:const Icon(Icons.history),children:[
+              ExpansionTile(key:PageStorageKey('$billNo-movement'),title:const Text('Material history'),leading:const Icon(Icons.history),children:[
                 if(materialEvents.isEmpty) const Text('No returns or additions recorded')
                 else ...materialEvents.map((event)=>_historyCard(context,ref,b,event.entry,
                   isReturn:event.isReturn,originalIndex:event.index)),
@@ -212,7 +212,7 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
             ]),
             _section('payments', [
               if(historyRows(b['payment_audit']).isNotEmpty)
-                ExpansionTile(title:const Text('Payment corrections'),leading:const Icon(Icons.history),
+                ExpansionTile(key:PageStorageKey('$billNo-corrections'),title:const Text('Payment corrections'),leading:const Icon(Icons.history),
                   children:[for(final event in historyRows(b['payment_audit']).reversed)
                     ListTile(title:Text("${event['action']} · ${_money(event['before']?['amount']??event['payment']?['amount']??0)}${event['after']==null?'':' → ${_money(event['after']['amount']??0)}'}"),
                       subtitle:Text("${event['at']??event['deleted_at']??''} · ${event['by']??event['deleted_by']??''}"))]),
@@ -393,7 +393,7 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
       const SizedBox(height:10),
       row('Material','Issued','Returned','Out'),
       for(final r in active)row(r.name,'${r.issued}','${r.returned}','${r.out}',detail:r.detail),
-      if(unused.isNotEmpty)ExpansionTile(tilePadding:EdgeInsets.zero,title:Text('Show ${unused.length} unused materials'),
+      if(unused.isNotEmpty)ExpansionTile(key:PageStorageKey('$billNo-unused'),tilePadding:EdgeInsets.zero,title:Text('Show ${unused.length} unused materials'),
         children:[for(final r in unused)row(r.name,'0','0','0')]),
       ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.share_outlined),
         title:const Text('Share statement'),trailing:const Icon(Icons.chevron_right),

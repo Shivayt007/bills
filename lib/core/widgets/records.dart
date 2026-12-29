@@ -41,7 +41,7 @@ class DetailLine extends StatelessWidget{
  const DetailLine(this.label,this.value,{super.key});
  final String label,value;
  @override Widget build(BuildContext context)=>Padding(padding:const EdgeInsets.symmetric(vertical:10),child:Row(children:[
- Expanded(child:Text(label)),const SizedBox(width:8),Flexible(child:Text(value,textAlign:TextAlign.end,style:const TextStyle(fontWeight:FontWeight.bold)))]));
+ Expanded(child:Text(label)),const SizedBox(width:8),Expanded(child:Text(value,textAlign:TextAlign.end,style:const TextStyle(fontWeight:FontWeight.bold)))]));
 }
 class AccountAction extends StatelessWidget{
  const AccountAction(this.icon,this.label,this.tap,{super.key});

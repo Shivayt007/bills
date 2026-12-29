@@ -54,7 +54,7 @@ void main() {
     expect(first['total_due'], greaterThan(rows[0].singleCycleRent));
   });
 
-  testWidgets('spreadsheet scrolls horizontally on a narrow phone', (tester) async {
+  testWidgets('compact inventory fits a narrow phone', (tester) async {
     tester.view.physicalSize = const Size(320, 750);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -65,6 +65,7 @@ void main() {
         rows: rows, showCustomer: false, onOpenBill: (_) {})))));
     expect(find.text('#2703'), findsOneWidget);
     expect(find.text('TOTAL MATERIAL PRESENT'), findsOneWidget);
+    expect(find.byType(DataTable),findsNothing);
     expect(find.byType(Checkbox), findsNothing);
     expect(tester.takeException(), isNull);
   });

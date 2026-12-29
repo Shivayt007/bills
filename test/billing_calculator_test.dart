@@ -11,6 +11,8 @@ void main(){
     expect(result["advance_locked"],500);
     expect(result["cycles"][1]["rent"],130);
     expect(customBillTotal(raw),415);
+    final charges=customCharges({"jackey_qty":80,"jackey_rate":70,"transport_up_trips":2,"transport_up_charge":700,"loading_charge":350,"unloading_charge":100});
+    expect(charges,{"Material rent":5600,"Advance (one rent)":5600,"Transport":1400,"Loading":350,"Unloading":100,"Grand total":13050});
   });
   group('JavaScript billing-engine parity fixtures',(){
     final bill=<String,dynamic>{'bill_no':'101','name':'Kumar','mobile':'9876543210','place':'Site A','start_date':'2026-11-03','cycle_days':30,'jackey_qty':2,'jackey_rate':65,'sheet_qty':3,'sheet_rate':35,'wood_12':'8×5+10×2','wood_12_rate':18,'runner':'6×2','runner_rate':7,'transport_up_trips':2,'transport_up_charge':50,'transport_down_trips':1,'transport_down_charge':60,'loading_charge':10,'unloading_charge':20,'advance_amount':1000,'status':'open','payments':[{'payment_id':'p1','amount':500,'payment_date':'2026-11-10'}],'return_history':<Map<String,dynamic>>[],'additional_history':<Map<String,dynamic>>[]};

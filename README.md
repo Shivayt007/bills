@@ -99,7 +99,7 @@ The authoritative code is `lib/features/billing/domain/billing_calculator.dart`;
    Bill Details derives a read-only cycle allocation: apply explicitly tagged payments to their matching cycle, then apply untagged legacy payments oldest-first to remaining cycle charges. Each cycle displays Paid, Partly paid or Pending from its allocated amount. Unmatched/overpaid credits are flagged for review instead of being assigned to a false cycle. The main due/paid/pending values still come unchanged from `hydrateRentalBill`; this view never rewrites old payments. Opening payment from a cycle preselects it in the entry sheet. The sheet and save recheck cap a new/edit payment to both the bill's pending amount and the selected cycle's remaining amount, including legacy credits; record an excess against another cycle separately.
 6. **Cross-bill return:** Match another open bill by normalized last-ten-digit phone. If both phones are absent, require normalized name **and** site. Allocate to selected bill first, then other matching open bills; never exceed available material/wood-size balance. Reject the entire entry if any piece cannot be allocated. Preview bill split/effective cycles; re-read and update all affected bills atomically via Firestore transaction. Grouped edit/delete touches all affected bills.
 7. **Spreadsheet holdings:** Use each open bill's **current** hydrated `balance_qty` (original + additions − returns), not an invoice-cycle snapshot. Inventory shows one row per open rental bill across customers. Bill Details has a button to a separate statement filtered to the same customer. Sum all six non-wood quantity columns in the final row; intentionally omit wood from the quantity tables. The statement also shows each bill's active cycle `rent` (material plus wood if present, after effective additions/returns) and the sum of these per-bill one-cycle rents. Exclude cycle-1 transport/loading/unloading, refundable deposit, payments, outstanding and prior cycles. A bill with no started cycle has ₹0 cycle rent. The photo share captures the whole statement paper at its full width, independent of the horizontally scrolled phone preview.
-8. **Custom shop bill:** The current legacy-compatible `customBillTotal()` calculates `round2(rent + up/down transport + loading + unloading + rent)`. **It adds rent twice.** Preserve this exact result for parity until a separately reviewed business-rule change; do not silently fix it in another frontend.
+8. **Custom shop bill** — Material and wood rent plus an advance equal to that rent, transport, loading and unloading. Keep the original rounding order and total for every bill. The advance is part of the charge and does not count as a payment. Invoice opens a white preview with PNG sharing.
 9. **Column Box:** Each line `round2(qty × ratePerDay × days)`; `itemsTotal = round2(sum(lines))`; `grandTotal = round2(itemsTotal + transport + labourUp + labourDown)`; `balanceDue = round2(max(0,grandTotal−advancePaid−amountPaid))`; `status = paid` iff balance is zero. Require days ≥ 1, no negative amounts, customer name, at least one item with qty > 0 and positive width/depth/height for a nonzero box. Indian currency grouping (e.g. ₹1,25,000). Allocate `CB-0001` via a transaction on the settings sequence.
 
 ### Implementing the same feature in another app or website
@@ -155,13 +155,18 @@ These are **proposed follow-ups, not shipped features or release promises**. Upd
 | Medium | Combined customer payment allocation | Original receipt and manual allocation available. Linked correction workflow pending. |
 | Medium | Fresh background reminder data | Define safe refresh/sync when offline or a bill changes on another phone; current task uses cached data. |
 | Medium | Second-frontend parity dataset | Add anonymized historical bills, split returns, edits and legacy payments for website/other-app output comparison. |
-| Medium | Review custom-bill rent formula | Current total adds rent twice; agree a business rule and compatibility plan before changing money. |
 | Medium | Column Box dated partial-payment history | Current model has advance and aggregate `amountPaid` plus mark-paid; add installments/audit only after defining behavior. |
 | Later | Additional native platforms | iOS/web are not scaffolded; register Firebase apps, adapt permissions/sharing/printing and test before claiming support. |
 
 **Default documentation rule:** Every future project update must update this README in the same commit/PR: shipped feature status, affected screens, Firestore fields, calculations, tests, setup/build and roadmap. For maintenance-only work add a changelog entry explaining the change. `AGENTS.md` makes this the default for coding agents. This is a living specification, not an automatic reflection of uncommitted code.
 
 ## Documentation changelog
+
+### 2.5.1 (35) · Custom invoices and phone layouts
+
+- Custom bill review, details and image invoices separate rent, one rent as advance, transport, loading and unloading. Open Invoice then Share image. No data migration or change to totals.
+- Each expandable section in View Bill stores its state separately from the scroll position. Inventory separates On rent and Stock. Below 840 logical pixels, bills show compact quantity labels and a totals summary. Reminder actions share one aligned row.
+
 
 ### 2.5.0 (34) · Collections and recovery
 

@@ -222,11 +222,20 @@ Map<String, List<Map<String, dynamic>>> reminderCategories(List<Map<String, dyna
   return result;
 }
 
-double customBillTotal(Map<String,dynamic> bill) {
+double customBillTotal(Map<String,dynamic> bill)=>customCharges(bill)['Grand total']!;
+
+Map<String,double> customCharges(Map<String,dynamic> bill) {
   final rent=calculateRent(billQuantities(bill),parseBillWood(bill),bill).rentTotal;
   final up=_nonNegative(bill['transport_up_trips'])*_num(bill['transport_up_charge']);
   final down=_nonNegative(bill['transport_down_trips'])*_num(bill['transport_down_charge']);
-  return moneyRound(rent+up+down+_num(bill['loading_charge'])+_num(bill['unloading_charge'])+rent);
+  final loading=_num(bill['loading_charge']),unloading=_num(bill['unloading_charge']);
+  final total=moneyRound(rent+up+down+loading+unloading+rent);
+  final lines=<String,double>{'Material rent':rent,'Advance (one rent)':rent,
+    'Transport':moneyRound(up+down),'Loading':moneyRound(loading),'Unloading':moneyRound(unloading)};
+  final adjustment=moneyRound(total-lines.values.fold<double>(0,(v,x)=>v+x));
+  if(adjustment!=0)lines['Rounding']=adjustment;
+  lines['Grand total']=total;
+  return lines;
 }
 
 bool validWoodEntry(String text){
