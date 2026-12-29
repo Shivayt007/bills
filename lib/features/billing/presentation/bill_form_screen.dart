@@ -603,16 +603,6 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
   }
 }
 
-bool validWoodEntry(String text){
-  if(text.isEmpty||text=='0')return true;
-  return text.split(RegExp(r'[+,\n]')).every((part){
-    final m=RegExp(r'^\s*(\d+(?:\.\d+)?)\s*[*xX×]\s*(\d+)\s*$').firstMatch(part);
-    if(m==null)return false;
-    final ft=double.tryParse(m[1]!)??0;
-    return ft.isFinite&&ft>0&&(int.tryParse(m[2]!)??0)>0;
-  });
-}
-
 class _Timber extends CustomPainter{
   const _Timber(this.runner);
   final bool runner;

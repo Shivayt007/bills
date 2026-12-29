@@ -1,34 +1,72 @@
+import '../../../core/widgets/entry_steps.dart';
+import '../../../core/widgets/records.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants.dart';
 import '../../../core/providers.dart';
 import '../../../core/widgets/common.dart';
-import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/glass_design.dart';
 import '../../billing/domain/billing_calculator.dart';
 import '../../billing/domain/history_corrections.dart';
 
-class CustomBillScreen extends ConsumerWidget{const CustomBillScreen({super.key,this.focusedBill,this.focusedData});final String? focusedBill;final Map<String,dynamic>? focusedData;@override Widget build(BuildContext context,WidgetRef ref){final async=ref.watch(customBillsProvider);final rows=(async.asData?.value??(focusedData==null?const <Map<String,dynamic>>[]:[focusedData!])).where((b)=>focusedBill==null||'${b['bill_no']}'==focusedBill).toList();return Scaffold(appBar:AppBar(title:const Text('Custom shop bills')),floatingActionButton:FloatingActionButton.extended(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const CustomBillFormScreen())),icon:const Icon(Icons.add),label:const Text('New custom bill')),body:async.isLoading&&focusedData==null?const Center(child:CircularProgressIndicator()):rows.isEmpty?const EmptyState(title:'No custom bills',description:'Create a one-time shop bill for materials and charges.',icon:Icons.shopping_bag_outlined):ListView.separated(padding:const EdgeInsets.all(16),itemCount:rows.length,itemBuilder:(context,index){final b=rows[index];final total=customBillTotal(b);final paid=((b['payments'] as List? ?? []).fold<double>(0,(v,p)=>v+((p['amount'] as num?)?.toDouble()??0)));final pending=(total-paid).clamp(0,double.infinity);return Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Row(children:[Expanded(child:Text('${b['name']??'Customer'}',style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800))),Chip(label:Text('CUSTOM #${b['bill_no']}'))]),Text('${b['mobile']??''} · ${b['place']??''}'),const SizedBox(height:14),Row(children:[_value(context,'Grand total',total),_value(context,'Paid',paid),_value(context,'Pending',pending,color:AppPalette.of(context).danger)]),const SizedBox(height:12),Wrap(spacing:8,children:[OutlinedButton.icon(onPressed:()=>_details(context,ref,b,total,paid),icon:const Icon(Icons.visibility_outlined),label:const Text('Details')),FilledButton.tonalIcon(onPressed:()=>_payment(context,ref,b),icon:const Icon(Icons.payments_outlined),label:const Text('Record payment'))])])));},separatorBuilder:(_,__)=>const SizedBox(height:10)));}}
-Widget _value(BuildContext context,String label,num n,{Color? color})=>Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(label,style:TextStyle(fontSize:11,color:AppPalette.of(context).muted)),Text(moneyLabel(n),style:TextStyle(fontWeight:FontWeight.w800,color:color))]));
-void _details(BuildContext context, WidgetRef ref, Map<String,dynamic> b, double total, double paid) => showModalBottomSheet(
-  context:context, isScrollControlled:true,
-  builder:(ctx)=>SafeArea(child:FractionallySizedBox(heightFactor:.82,child:ListView(padding:const EdgeInsets.all(22),children:[
-    Text('Custom bill #${b['bill_no']}',style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800)),
-    Text('${b['name']??''} · ${b['mobile']??''}'),
-    Text('Material + wood rent: ${moneyLabel(calculateRent(billQuantities(b),parseBillWood(b),b).rentTotal)}'),
-    Text('Total: ${moneyLabel(total)} · Paid: ${moneyLabel(paid)} · Pending: ${moneyLabel((total-paid).clamp(0,double.infinity))}'),
-    const SizedBox(height:12),...materialCatalog.map((s)=>Text('${s.label}: ${b[s.quantityField]??0}')),
-    ...woodCatalog.map((s)=>Text('${s.label}: ${woodToText(parseWoodSizes(b[s.key]))}')),
-    const Divider(),Text('Payment history',style:Theme.of(context).textTheme.titleMedium),
+double paidOn(Map<String,dynamic>b)=>historyRows(b['payments']).fold<double>(0,(v,p)=>v+((p['amount'] as num?)??0));
+class CustomBillScreen extends ConsumerStatefulWidget{
+ const CustomBillScreen({super.key,this.focusedBill,this.focusedData});
+ final String? focusedBill;
+ final Map<String,dynamic>? focusedData;
+ @override ConsumerState<CustomBillScreen> createState()=>_CustomList();
+}
+class _CustomList extends ConsumerState<CustomBillScreen>{
+ String query='';
+ int filter=0;
+ @override Widget build(BuildContext context){
+ final state=ref.watch(customBillsProvider);
+ final rows=state.asData?.value??[if(widget.focusedData!=null)widget.focusedData!];
+ final id=widget.focusedBill;
+ final selected=rows.where((b)=>'${b['bill_no']}'==id).firstOrNull;
+ if(selected!=null)return details(context,selected);
+ final matches=rows.where((b)=>"${b['name']} ${b['place']} ${b['mobile']} ${b['bill_no']}".toLowerCase().contains(query)&&(filter==0||(customBillTotal(b)>paidOn(b))==(filter==1))).toList();
+ return Scaffold(appBar:AppBar(title:const Text('Custom shop bills')),
+ floatingActionButton:id!=null?null:FloatingActionButton.extended(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const CustomBillFormScreen())),icon:const Icon(Icons.add),label:const Text('New custom bill')),
+ body:state.hasError?Center(child:TextButton(onPressed:()=>ref.invalidate(customBillsProvider),child:const Text('Retry loading bills'))):state.isLoading?const Center(child:CircularProgressIndicator()):id!=null?const Center(child:Text('Bill unavailable')):Column(children:[
+ RecordSearch(filter,(v)=>setState(()=>filter=v),(v)=>setState(()=>query=v)),
+ Expanded(child:matches.isEmpty?const Center(child:Text('No matching custom bills')):ListView.builder(padding:const EdgeInsets.fromLTRB(12,0,12,100),itemCount:matches.length,itemBuilder:(_,i){
+ final b=matches[i],balance=(customBillTotal(b)-paidOn(b)).clamp(0,double.infinity);
+ return AccountRow("${b['name']??'Customer'}","#${b['bill_no']} · ${b['place']??''}",moneyLabel(balance),balance>0?'Due':'Settled',()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>CustomBillScreen(focusedBill:"${b['bill_no']}",focusedData:b))),settled:balance<=0);
+ }))
+ ]));
+ }
+ Widget details(BuildContext context,Map<String,dynamic>b){
+ final total=customBillTotal(b),paid=paidOn(b),due=(total-paid).clamp(0,double.infinity);
+ final rent=calculateRent(billQuantities(b),parseBillWood(b),b);
+ return Scaffold(appBar:AppBar(title:Text("Custom bill #${b['bill_no']}")),
+ bottomNavigationBar:due<=0?null:SafeArea(child:Padding(padding:const EdgeInsets.all(16),child:FilledButton.icon(onPressed:()=>_payment(context,ref,b),icon:const Icon(Icons.payments_outlined),label:const Text('Receive payment')))),
+ body:ListView(padding:const EdgeInsets.all(16),children:[
+ Text("${b['name']??'Customer'}",style:Theme.of(context).textTheme.titleLarge),
+ Text("${b['mobile']??''} · ${b['place']??''}"),const SizedBox(height:16),
+ MidnightBalance(label:due>0?'Balance due':'Settled',amount:moneyLabel(due),footer:Wrap(spacing:20,children:[
+ Text('Total ${moneyLabel(total)}',style:const TextStyle(color:Colors.white)),
+ Text('Paid ${moneyLabel(paid)}',style:const TextStyle(color:Colors.white))])),
+ const SectionTitle('Items and charges'),
+ for(final line in rent.materialLines)if(line['qty']!=0)DetailLine("${line['label']} · ${line['qty']} pcs",moneyLabel(line['amount'])),
+ for(final line in rent.woodLines)if(line['pieces']!=0)DetailLine("${line['label']} · ${line['total_feet']} ft\n${line['text']}",moneyLabel(line['amount'])),
+ if(rent.rentTotal!=0)DetailLine('Second rent charge',moneyLabel(rent.rentTotal)),
+ DetailLine('Transport & handling',moneyLabel(moneyRound(total-2*rent.rentTotal))),
+ const Divider(),DetailLine('Grand total',moneyLabel(total)),
+ const SectionTitle('Payment history'),
+ if(historyRows(b['payments']).isEmpty)const Text('No payments yet'),
     ...historyRows(b['payments']).asMap().entries.map((e)=>ListTile(
       contentPadding:EdgeInsets.zero,
       title:Text(moneyLabel((e.value['amount'] as num?)??0)),
       subtitle:Text('${displayDate(e.value['payment_date'])} · ${e.value['method']??'Cash'}'),
       trailing:Row(mainAxisSize:MainAxisSize.min,children:[
-        IconButton(tooltip:'Edit payment',icon:const Icon(Icons.edit_outlined),onPressed:(){Navigator.pop(ctx);_editCustomPayment(context,ref,b,e.value,e.key);}),
-        IconButton(tooltip:'Delete payment',icon:const Icon(Icons.delete_outline),onPressed:(){Navigator.pop(ctx);_deleteCustomPayment(context,ref,b,e.value,e.key);})
+        IconButton(tooltip:'Edit payment',icon:const Icon(Icons.edit_outlined),onPressed:(){_editCustomPayment(context,ref,b,e.value,e.key);}),
+        IconButton(tooltip:'Delete payment',icon:const Icon(Icons.delete_outline),onPressed:(){_deleteCustomPayment(context,ref,b,e.value,e.key);})
       ]),
     )),
-  ]))));
+  ]));
+ }
+}
 Future<void> _payment(BuildContext context,WidgetRef ref,Map<String,dynamic>b) async {
   final amount=TextEditingController();
   final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:const Text('Record custom bill payment'),content:TextField(controller:amount,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Amount')),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Cancel')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Save'))]));
@@ -80,7 +118,15 @@ Future<void> _deleteCustomPayment(BuildContext context,WidgetRef ref,Map<String,
 class CustomBillFormScreen extends ConsumerStatefulWidget{const CustomBillFormScreen({super.key});@override ConsumerState<CustomBillFormScreen> createState()=>_CustomBillFormScreenState();}
 class _CustomBillFormScreenState extends ConsumerState<CustomBillFormScreen>{final c=<String,TextEditingController>{};bool saving=false;@override void initState(){super.initState();for(final k in ['name','mobile','place','transport_up_trips','transport_up_charge','transport_down_trips','transport_down_charge','loading_charge','unloading_charge',...materialCatalog.expand((s)=>[s.quantityField,s.rateField]),...woodCatalog.expand((s)=>[s.key,s.rateField])]){final spec=[...materialCatalog,...woodCatalog].where((s)=>s.rateField==k).firstOrNull;c[k]=TextEditingController(text:spec?.defaultRate.toString()??(k.endsWith('_qty')||k.endsWith('_trips')?'0':''));}}
 @override void dispose(){for(final x in c.values)x.dispose();super.dispose();}
-Widget field(String key,String label,{bool number=false,String? hint})=>Padding(padding:const EdgeInsets.only(bottom:9),child:TextField(controller:c[key],keyboardType:number?const TextInputType.numberWithOptions(decimal:true):TextInputType.text,maxLines:hint==null?1:2,decoration:InputDecoration(labelText:label,hintText:hint)));
-@override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('New custom bill')),body:ListView(padding:const EdgeInsets.all(18),children:[field('name','Customer name'),field('mobile','Mobile number',number:true),field('place','Place / site'),const SectionTitle('Material quantity and rate'),...materialCatalog.map((s)=>Row(children:[Expanded(child:field(s.quantityField,'${s.label} qty',number:true)),const SizedBox(width:8),Expanded(child:field(s.rateField,'Rate (₹)',number:true))])),const SectionTitle('Wood sizes'),...woodCatalog.map((s)=>Column(children:[field(s.key,s.label,hint:'Example 8×5+10×2'),field(s.rateField,'${s.label} rate per foot',number:true)])),const SectionTitle('Transport and handling'),field('transport_up_trips','Up trips',number:true),field('transport_up_charge','Up charge / trip',number:true),field('transport_down_trips','Down trips',number:true),field('transport_down_charge','Down charge / trip',number:true),field('loading_charge','Loading',number:true),field('unloading_charge','Unloading',number:true),FilledButton(onPressed:saving?null:save,child:Text(saving?'Saving…':'Save custom bill'))]));
+Widget field(String k,String label,{bool number=false})=>Padding(padding:const EdgeInsets.only(bottom:14),child:TextField(controller:c[k],keyboardType:k=='mobile'?TextInputType.phone:number?TextInputType.numberWithOptions(decimal:!k.endsWith('_trips')&&k!='trip_no'):TextInputType.text,decoration:InputDecoration(labelText:label,isDense:true)));
+Widget pair(String a,String x,String b,String y)=>Row(children:[Expanded(child:field(a,x,number:true)),const SizedBox(width:10),Expanded(child:field(b,y,number:b!='vehicle_no'))]);
+@override Widget build(BuildContext context)=>EntrySteps(fields:c,saving:saving,save:save,
+title:'custom bill',custom:true,details:[
+const SectionTitle('Customer'),field('name','Customer name'),field('mobile','Mobile'),field('place','Place / site'),
+const SectionTitle('Transport & handling'),
+pair('transport_up_trips','Up trips','transport_up_charge','₹ per trip'),
+pair('transport_down_trips','Down trips','transport_down_charge','₹ per trip'),
+pair('loading_charge','Loading ₹','unloading_charge','Unloading ₹')
+]);
 Future<void> save()async{setState(()=>saving=true);try{final repo=ref.read(billingRepositoryProvider),rows=await repo.all('customBills');final nums=rows.map((b)=>int.tryParse('${b['bill_no']}'.replaceFirst(RegExp(r'^C'),''))??0).toList();var seq=(nums.isEmpty?0:nums.reduce((a,b)=>a>b?a:b))+1;final b=<String,dynamic>{'bill_no':'C$seq','name':c['name']!.text.trim(),'mobile':c['mobile']!.text.trim(),'place':c['place']!.text.trim(),'status':'custom','dashboard_visible':false,'payments':<Map<String,dynamic>>[],'return_history':<Map<String,dynamic>>[],'additional_history':<Map<String,dynamic>>[],'created_at':DateTime.now().toUtc().toIso8601String(),'created_by':ref.read(authRepositoryProvider).currentUser?.email??''};for(final s in materialCatalog){b[s.quantityField]=int.tryParse(c[s.quantityField]!.text)??0;b[s.rateField]=double.tryParse(c[s.rateField]!.text)??s.defaultRate;}for(final s in woodCatalog){b[s.key]=c[s.key]!.text.trim();b[s.rateField]=double.tryParse(c[s.rateField]!.text)??s.defaultRate;}for(final k in ['transport_up_trips','transport_down_trips'])b[k]=int.tryParse(c[k]!.text)??0;for(final k in ['transport_up_charge','transport_down_charge','loading_charge','unloading_charge'])b[k]=double.tryParse(c[k]!.text)??0;await repo.checkedWrite('customBills',null,b);if(mounted)Navigator.pop(context);}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not save: $e')));}finally{if(mounted)setState(()=>saving=false);}}
 }

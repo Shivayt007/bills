@@ -228,3 +228,13 @@ double customBillTotal(Map<String,dynamic> bill) {
   final down=_nonNegative(bill['transport_down_trips'])*_num(bill['transport_down_charge']);
   return moneyRound(rent+up+down+_num(bill['loading_charge'])+_num(bill['unloading_charge'])+rent);
 }
+
+bool validWoodEntry(String text){
+  if(text.isEmpty||text=='0')return true;
+  return text.split(RegExp(r'[+,\n]')).every((part){
+    final m=RegExp(r'^\s*(\d+(?:\.\d+)?)\s*[*xX×]\s*(\d+)\s*$').firstMatch(part);
+    if(m==null)return false;
+    final ft=double.tryParse(m[1]!)??0;
+    return ft.isFinite&&ft>0&&(int.tryParse(m[2]!)??0)>0;
+  });
+}
