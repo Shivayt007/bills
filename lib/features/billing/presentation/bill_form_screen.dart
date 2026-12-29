@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants.dart';
@@ -68,6 +70,7 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
 
   @override
   void dispose() {
+    scroll.dispose();
     for (final controller in c.values) { controller.dispose(); }
     super.dispose();
   }
@@ -126,14 +129,14 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
     for (final spec in [...materialCatalog,...woodCatalog]) {
       values[spec.quantityField] = spec.key.startsWith('wood') || spec.key == 'runner'
         ? c[spec.key]!.text : int.tryParse(c[spec.quantityField]!.text) ?? 0;
-      values[spec.rateField] = double.tryParse(c[spec.rateField]!.text) ?? spec.defaultRate;
+      values[spec.rateField] = amount(spec.rateField);
     }
     for (final key in ['transport_up_trips','transport_down_trips']) {
       values[key] = int.tryParse(c[key]!.text) ?? 0;
     }
     for (final key in ['transport_up_charge','transport_down_charge',
         'loading_charge','unloading_charge']) {
-      values[key] = double.tryParse(c[key]!.text) ?? 0;
+      values[key] = amount(key);
     }
     return moneyRound(calculateRent(billQuantities(values),
       parseBillWood(values),values).rentTotal + transportTotal(values));
@@ -154,7 +157,7 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
     controller.dispose();
     if (!mounted || value == null) return;
     final parsed = double.tryParse(value);
-    if (parsed == null || parsed < 0) {
+    if (parsed == null || !parsed.isFinite || parsed < 0) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
         content: Text('Enter a valid non-negative rate.')));
       return;
@@ -311,41 +314,150 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
     if (confirm == true && mounted) await save();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final p = AppPalette.of(context);
-    return GlassBackdrop(child: Scaffold(backgroundColor: Colors.transparent,
-      appBar: AppBar(backgroundColor: Colors.transparent,
-        title: editing ? Text('Edit bill #${widget.initialBill!['bill_no']}')
-          : Row(children: [ClipRRect(borderRadius: BorderRadius.circular(10),
-              child: Image.asset('assets/sa-traders-logo.jpg',height:32,width:32,
-                fit: BoxFit.cover)),
-              const SizedBox(width: 10),
-              const Text('S.A Traders')]),
-        actions: [Padding(padding: const EdgeInsets.only(right: 16),
-          child: Center(child: Text(editing ? 'EDIT BILL' : 'NEW BILL',
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: p.accent,fontWeight: FontWeight.w800,
-              letterSpacing: 1.1))))]),
-      bottomNavigationBar: SafeArea(top: false,
-        child: Container(padding: const EdgeInsets.fromLTRB(16,8,16,12),
-          decoration: BoxDecoration(color: Theme.of(context).brightness == Brightness.dark
-            ? const Color(0xEE0F2633) : const Color(0xEEF3FCFD),
-            border: Border(top: BorderSide(color: p.border))),
-          child: GlassPillButton(
-            onPressed: saving ? null : _reviewAndSave,
-            icon: saving ? Icons.hourglass_top : Icons.arrow_forward,
-            label: saving ? 'Saving…' : editing ? 'Review changes'
-              : 'Review & create bill'))),
-      body: Form(key: form,child: ListView(
-        padding: const EdgeInsets.fromLTRB(16,8,16,24),children: [
-          Text(editing ? 'Correct bill details' : 'New rental bill',
-            style: Theme.of(context).textTheme.headlineMedium),
-          const SizedBox(height: 4),
-          Text(editing ? 'Payment and material history will be preserved.'
-            : 'Customer, materials and rental terms in one place.',
-            style: Theme.of(context).textTheme.bodyMedium),
-          const SizedBox(height: 15),
+  int step=0;
+  bool wood=false;
+  final expanded=<String>{};
+  final scroll=ScrollController();
+  String get draftKey=>'rental-draft-${ref.read(authRepositoryProvider).currentUser!.uid}';
+
+  Future<void> draft(bool restore)async{
+    try{
+      final prefs=await SharedPreferences.getInstance();
+      if(!mounted)return;
+      final key=draftKey;
+      if(restore){
+        final text=prefs.getString(key);
+        if(text==null){notify('No draft saved on this device');return;}
+        final data=jsonDecode(text) as Map;
+        final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+          title:const Text('Load saved draft?'),content:const Text('This replaces the current form.'),
+          actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancel')),
+            FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Load'))]));
+        if(!mounted||ok!=true)return;
+        setState((){
+          for(final e in c.entries){e.value.text=data['fields'][e.key]??e.value.text;}
+          days=data['days'];start=DateTime.parse(data['start']);step=0;
+        });
+      }else{
+        final saved=await prefs.setString(key,jsonEncode({'fields':{for(final e in c.entries)e.key:e.value.text},
+          'days':days,'start':start.toIso8601String()}));
+        if(mounted)notify(saved?'Draft saved on this device':'Could not save draft');
+      }
+    }catch(e){if(mounted)notify('Draft unavailable: $e');}
+  }
+  void notify(String text)=>ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(text)));
+
+  double amount(String key){
+    final n=double.tryParse(c[key]!.text);
+    return n!=null&&n.isFinite&&n>=0?n:0;
+  }
+  RentBreakdown get rent{
+    final values=<String,dynamic>{for(final e in c.entries)e.key:e.value.text};
+    for(final s in [...materialCatalog,...woodCatalog]){
+      values[s.rateField]=amount(s.rateField);
+    }
+    return calculateRent(billQuantities(values),parseBillWood(values),values);
+  }
+  Widget line(String title,String value)=>Padding(padding:const EdgeInsets.symmetric(vertical:6),
+    child:Row(children:[Expanded(child:Text(title)),const SizedBox(width:8),
+      Flexible(child:Text(value,textAlign:TextAlign.right,style:const TextStyle(fontWeight:FontWeight.w800)))]));
+  Widget timber(MaterialSpec spec){
+    final open=expanded.contains(spec.key);
+    final p=AppPalette.of(context);
+    return Padding(padding:const EdgeInsets.only(bottom:10),child:GlassCard(
+      padding:const EdgeInsets.all(12),child:Column(children:[
+        ListTile(contentPadding:EdgeInsets.zero,
+          leading:CustomPaint(size:const Size(44,40),painter:_Timber(spec.key=='runner')),
+          title:Text(spec.label),subtitle:AnimatedBuilder(animation:c[spec.rateField]!,builder:(_,__)=>Text('₹${amount(spec.rateField)}/ft')),
+          trailing:Icon(open?Icons.expand_less:Icons.add_circle_outline,color:p.accent),
+          onTap:()=>setState((){if(open){expanded.remove(spec.key);}else{expanded.add(spec.key);}})),
+        if(open)...[
+          Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            Expanded(flex:3,child:TextFormField(key:ValueKey(spec.key),controller:c[spec.key],
+              autocorrect:false,enableSuggestions:false,
+              decoration:const InputDecoration(labelText:'Feet × pieces',hintText:'6*7+7*5'))),
+            const SizedBox(width:8),
+            Expanded(flex:2,child:_field(spec.rateField,'₹ / ft',number:true,decimal:true)),
+          ]),
+          const SizedBox(height:12),
+          AnimatedBuilder(animation:estimateChanges,builder:(_,__){
+            final row=rent.woodLines.firstWhere((r)=>r['key']==spec.key);
+            return line("${row['pieces']} pcs · ${row['total_feet']} ft",moneyLabel(row['amount']));
+          })
+        ]else if(parseWoodSizes(c[spec.key]!.text).isNotEmpty)Text(c[spec.key]!.text),
+      ])));
+  }
+  Widget trip(String key,String label)=>Padding(padding:const EdgeInsets.only(bottom:12),
+    child:Wrap(spacing:10,runSpacing:8,crossAxisAlignment:WrapCrossAlignment.center,children:[
+      SizedBox(width:82,child:Text(label)),
+      _quantityControl(MaterialSpec(key,label,'transport_${key}_trips','transport_${key}_charge',0)),
+      SizedBox(width:126,child:_field('transport_${key}_charge','₹ / trip',number:true,decimal:true))
+    ]));
+  Widget breakdown()=>AnimatedBuilder(animation:estimateChanges,builder:(_,__){
+    final trips=amount('transport_up_trips')*amount('transport_up_charge')+
+      amount('transport_down_trips')*amount('transport_down_charge');
+    return GlassCard(child:Column(children:[
+      line('Materials',moneyLabel(rent.rentTotal)),line('Transport',moneyLabel(trips)),
+      line('Handling',moneyLabel(amount('loading_charge')+amount('unloading_charge'))),
+      const Divider(),line('First cycle total',moneyLabel(estimatedFirstCycle)),
+      line('Refundable deposit',moneyLabel(amount('advance_amount')))
+    ]));
+  });
+  void go(int next){
+    FocusScope.of(context).unfocus();
+    if(next>step){
+      if(!form.currentState!.validate())return;
+      if(step==1){
+        for(final s in materialCatalog){
+          if((int.tryParse(c[s.quantityField]!.text)??-1)<0){
+            setState(()=>wood=false);notify('Check ${s.label} quantity');return;
+          }
+        }
+        for(final s in woodCatalog){
+          final input=c[s.key]!.text.trim();
+          final rate=double.tryParse(c[s.rateField]!.text);
+          if(!validWoodEntry(input)||rate==null||!rate.isFinite||rate<0){
+            setState((){wood=true;expanded.add(s.key);});
+            notify('Check ${s.label}. Use feet * pieces, e.g. 6*7+7*5, and a valid rate.');return;
+          }
+        }
+      }
+    }
+    if(scroll.hasClients)scroll.jumpTo(0);
+    setState(()=>step=next);
+  }
+
+  @override Widget build(BuildContext context){
+    final p=AppPalette.of(context);
+    const steps=['Customer','Materials','Charges','Review'];
+    return PopScope(canPop:step==0&&!saving,onPopInvokedWithResult:(didPop,result){
+      if(!didPop&&step>0&&!saving)go(step-1);
+    },child:GlassBackdrop(child:Scaffold(backgroundColor:Colors.transparent,
+      appBar:AppBar(backgroundColor:Colors.transparent,
+        leading:BackButton(onPressed:saving?null:(){if(step>0){go(step-1);}else{Navigator.maybePop(context);}}),
+        title:FittedBox(fit:BoxFit.scaleDown,child:Text(editing?"Edit bill #${widget.initialBill!['bill_no']}":'New rental bill')),
+        actions:editing?[]:[
+          TextButton(onPressed:saving?null:()=>draft(false),child:const Text('Save draft')),
+          IconButton(tooltip:'Load draft',onPressed:saving?null:()=>draft(true),icon:const Icon(Icons.restore))
+        ]),
+      bottomNavigationBar:SafeArea(top:false,child:Padding(padding:const EdgeInsets.fromLTRB(16,6,16,12),
+        child:Column(mainAxisSize:MainAxisSize.min,children:[
+          if(step==1)AnimatedBuilder(animation:estimateChanges,builder:(_,__)=>wood?
+            line('Wood subtotal',moneyLabel(rent.woodTotal)):_reviewSummary()),
+          const SizedBox(height:6),
+          SizedBox(width:double.infinity,child:FilledButton.icon(
+            onPressed:saving?null:(){if(step==3){_reviewAndSave();}else{go(step+1);}},
+            icon:const Icon(Icons.arrow_forward),label:Text(saving?'Saving…':
+              ['Continue to materials','Continue to charges','Review bill',editing?'Review changes':'Create bill'][step])))
+        ]))),
+      body:Form(key:form,child:SingleChildScrollView(controller:scroll,padding:const EdgeInsets.fromLTRB(16,10,16,24),
+        child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+          Row(children:[for(int i=0;i<4;i++)Expanded(child:Container(height:5,margin:const EdgeInsets.symmetric(horizontal:3),
+            decoration:BoxDecoration(color:i<=step?p.accent:p.border,borderRadius:BorderRadius.circular(4))))]),
+          const SizedBox(height:12),
+          Text('Step ${step+1} of 4 · ${steps[step]}',style:Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height:18),
+          if(step==0)...[
           _section('Bill & customer','Identity and site details',
             Icons.receipt_long_outlined,[
               _space(_field('bill_no','Bill number',readOnly: editing,
@@ -374,46 +486,35 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
                   style: Theme.of(context).textTheme.bodySmall)),
             ]),
           const SizedBox(height: 14),
-          _section('Materials on rent','Quantity and rate per cycle',
-            Icons.layers_outlined,[
-              ...materialCatalog.map(_materialRow),
-            ],blur: true),
-          const SizedBox(height: 14),
-          _expandSection('Wood sizes & rates',
-            '12 Ft, 9 Ft, 6 Ft Wood and Runner',Icons.handyman_outlined,[
-              ...woodCatalog.map((spec) => _space(Column(children: [
-                _space(_field(spec.key,spec.label,
-                  hint: 'Sizes, e.g. 8×5+10×2')),
-                _field(spec.rateField,'Rate per foot (₹)',
-                  number: true,decimal: true),
-              ]))),
-            ],initiallyExpanded: editing && woodCatalog.any((s) =>
-              c[s.key]!.text.trim().isNotEmpty)),
-          const SizedBox(height: 14),
-          _expandSection('Transport, handling & deposit',
-            'First-cycle transport and refundable advance',
-            Icons.local_shipping_outlined,[
-              ...['transport_up_trips','transport_up_charge','transport_down_trips',
-                  'transport_down_charge','loading_charge','unloading_charge','advance_amount']
-                .map((key) => _space(_field(key,const {
-                  'transport_up_trips':'Up trips',
-                  'transport_up_charge':'Up charge per trip (₹)',
-                  'transport_down_trips':'Down trips',
-                  'transport_down_charge':'Down charge per trip (₹)',
-                  'loading_charge':'Loading (₹)',
-                  'unloading_charge':'Unloading (₹)',
-                  'advance_amount':'Advance deposit (₹)',
-                }[key]!,number: true,decimal: !key.endsWith('_trips')))),
-            ],initiallyExpanded: editing && [
-              'transport_up_trips','transport_up_charge','transport_down_trips',
-              'transport_down_charge','loading_charge','unloading_charge','advance_amount'
-            ].any((key) => (double.tryParse(c[key]!.text) ?? 0) > 0)),
-          const SizedBox(height: 14),
-          _reviewSummary(),
-        ])),
-    ));
-  }
 
+          ]else if(step==1)...[
+            SegmentedButton<bool>(segments:const [ButtonSegment(value:false,label:Text('Equipment')),
+              ButtonSegment(value:true,label:Text('Wood & runner'))],selected:{wood},showSelectedIcon:false,
+              onSelectionChanged:(v)=>setState(()=>wood=v.first)),
+            const SizedBox(height:16),
+            if(wood)...woodCatalog.map(timber) else ...materialCatalog.map(_materialRow),
+          ]else if(step==2)...[
+            const SectionTitle('Transport'),
+            trip('up','Outbound'),trip('down','Inbound'),
+            const SectionTitle('Handling'),
+            Row(children:[Expanded(child:_field('loading_charge','Loading ₹',number:true,decimal:true)),
+              const SizedBox(width:10),Expanded(child:_field('unloading_charge','Unloading ₹',number:true,decimal:true))]),
+            const SectionTitle('Refundable deposit'),
+            _field('advance_amount','Deposit ₹',number:true,decimal:true),
+            const Text('Kept separate from rent.'),
+            const SizedBox(height:16),breakdown(),
+          ]else ...[
+            GlassCard(child:Column(children:[
+              line("Bill #${c['bill_no']!.text}",c['name']!.text),
+              line(c['place']!.text,c['mobile']!.text),
+              line(displayDate(start),'$days days'),
+              for(final r in rent.materialLines)if(r['qty']>0)line("${r['label']} × ${r['qty']}",moneyLabel(r['amount'])),
+              for(final r in rent.woodLines)if(r['pieces']>0)line("${r['label']} · ${r['text']}",moneyLabel(r['amount'])),
+            ])),
+            const SizedBox(height:14),breakdown(),
+          ]
+        ]))))));
+  }
   Future<void> save() async {
     if (!form.currentState!.validate()) return;
     setState(() => saving = true);
@@ -481,6 +582,16 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
           'created_at':now.toIso8601String(),
         });
       }
+      if(!mounted)return;
+      if(!editing){
+        try{
+          final key=draftKey;
+          final prefs=await SharedPreferences.getInstance();
+          final raw=prefs.getString(key);
+          if(raw!=null&&jsonDecode(raw)['fields']['bill_no']==number)await prefs.remove(key);
+        }catch(_){}
+      }
+      if(!mounted)return;
       ref.invalidate(billsProvider);
       if (mounted) Navigator.pop(context, true);
     } catch (error) {
@@ -490,4 +601,29 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
       if (mounted) setState(() => saving = false);
     }
   }
+}
+
+bool validWoodEntry(String text){
+  if(text.isEmpty||text=='0')return true;
+  return text.split(RegExp(r'[+,\n]')).every((part){
+    final m=RegExp(r'^\s*(\d+(?:\.\d+)?)\s*[*xX×]\s*(\d+)\s*$').firstMatch(part);
+    if(m==null)return false;
+    final ft=double.tryParse(m[1]!)??0;
+    return ft.isFinite&&ft>0&&(int.tryParse(m[2]!)??0)>0;
+  });
+}
+
+class _Timber extends CustomPainter{
+  const _Timber(this.runner);
+  final bool runner;
+  @override void paint(Canvas canvas,Size size){
+    canvas.translate(2,24);
+    canvas.scale(size.width/46,runner ? 0.58 : 1.0);
+    void face(List<Offset> points,int color)=>canvas.drawPath(Path()..addPolygon(points,true),Paint()..color=Color(color));
+    face(const [Offset.zero,Offset(31,-18),Offset(42,-13),Offset(11,5)],0xfff4c58b);
+    face(const [Offset.zero,Offset(11,5),Offset(11,14),Offset(0,9)],0xffbb7540);
+    face(const [Offset(11,5),Offset(42,-13),Offset(42,-4),Offset(11,14)],0xff925528);
+    for(final i in [3.0,6.0])canvas.drawLine(Offset(i,i/2),Offset(31+i,-18+i/2),Paint()..color=const Color(0x99b86e32));
+  }
+  @override bool shouldRepaint(_Timber old)=>old.runner!=runner;
 }

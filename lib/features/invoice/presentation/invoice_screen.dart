@@ -14,11 +14,11 @@ import '../../../core/providers.dart';
 import '../../../core/widgets/common.dart';
 import '../../billing/domain/billing_calculator.dart';
 
-const invoiceNavy = Color(0xFF05637F);
-const invoiceGold = Color(0xFF75D5EF);
-const invoicePale = Color(0xFFEDF5F8);
-const invoiceWarm = Color(0xFFDDEFF4);
-const invoiceMuted = Color(0xFF536C78);
+const invoiceNavy = Color(0xFF242220);
+const invoiceGold = Color(0xFF914516);
+const invoicePale = Color(0xFFFFFFFF);
+const invoiceWarm = Color(0xFFF3EFE9);
+const invoiceMuted = Color(0xFF514B47);
 const defaultInvoiceTerms = '1) Rent is cycle-based (15/20/30 days as per bill).\n2) Transport/Loading/Unloading applies only in first cycle.\n3) Advance is a refundable security deposit.\n4) Damaged or missing materials are charged separately.\n5) Payment is due within the agreed period.';
 
 class InvoiceData {
@@ -180,7 +180,7 @@ class _InvoiceScreenState extends ConsumerState<InvoiceScreen> {
     try {
       await WidgetsBinding.instance.endOfFrame;
       final boundary = capture.currentContext!.findRenderObject() as RenderRepaintBoundary;
-      final image = await boundary.toImage(pixelRatio: 2);
+      final image = await boundary.toImage(pixelRatio: 4);
       final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
       image.dispose();
       await SharePlus.instance.share(ShareParams(files: [
@@ -211,15 +211,16 @@ class InvoicePaper extends StatelessWidget {
   final InvoiceData data;
   @override Widget build(BuildContext context) {
     final b = data.bill;
-    return Container(color: Colors.white, padding: const EdgeInsets.all(16),
-      child: DefaultTextStyle(style: const TextStyle(fontFamily: 'Roboto',
+    return FittedBox(fit:BoxFit.fitWidth,alignment:Alignment.topCenter,
+      child:MediaQuery.withNoTextScaling(child:Container(width:485,color: Colors.white, padding: const EdgeInsets.all(20),
+      child: DefaultTextStyle(style: const TextStyle(fontFamily: 'serif',
         fontSize: 10, color: invoiceNavy),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Row(children: [InvoiceMark(), SizedBox(width: 7),
                 Flexible(child: Text(businessName, maxLines: 1,
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)))]),
+                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900)))]),
               const Text('SCAFFOLDING & CONSTRUCTION MATERIALS', style:
                 TextStyle(fontSize: 8, fontWeight: FontWeight.w800, color: invoiceGold)),
               const SizedBox(height: 4),
@@ -231,10 +232,9 @@ class InvoicePaper extends StatelessWidget {
               Text(data.isUpcoming ? 'UPCOMING · ADVANCE PREVIEW' : 'RENTAL INVOICE',
                 style: const TextStyle(fontSize: 8, color: invoiceMuted)),
               const SizedBox(height: 4),
-              Container(color: invoiceNavy, padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                child: Text(data.number, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900))),
-              Text('Date: ' + displayDate(DateTime.now()), style: const TextStyle(fontSize: 8)),
-              Text('Cycle: #${data.cycle['index']} · ${displayDate(data.cycle['start_date'])} – ${displayDate(data.cycle['end_date'])}',
+              Text('#${data.number}',style:const TextStyle(fontSize:24,fontWeight:FontWeight.w900)),
+              Text('Date: ' + displayDate(shopDay()), style: const TextStyle(fontSize: 8)),
+              Text('Cycle #${data.cycle['index']}',
                 style: const TextStyle(fontSize: 8)),
             ]),
           ]),
@@ -256,17 +256,17 @@ class InvoicePaper extends StatelessWidget {
           ...data.lines.map((line) => _row(line, const [4, 1, 2])),
           _row(['Materials total', '', moneyLabel(data.rent.rentTotal)], const [4, 1, 2], highlight: true),
           _caption('RENTAL CYCLE #${data.cycle['index']}'),
-          _heading(const ['#', 'PERIOD', 'RENT', 'TRANS', 'TOTAL'], const [1, 4, 2, 2, 2]),
-          if (data.cycles.isEmpty) _row(const ['—', 'No cycles yet', '', '', ''], const [1, 4, 2, 2, 2]),
+          _heading(const ['#', 'PERIOD', 'RENT', 'TRANSPORT', 'TOTAL'], const [1, 6, 3, 3, 3]),
+          if (data.cycles.isEmpty) _row(const ['—', 'No cycles yet', '', '', ''], const [1, 6, 3, 3, 3]),
           ...data.cycleRows.asMap().entries.map((entry) =>
-            _row(entry.value, const [1, 4, 2, 2, 2],
+            _row(entry.value, const [1, 6, 3, 3, 3],
               highlight: entry.key == data.cycleRows.length - 1)),
           _caption('PAYMENTS RECEIVED'),
           _heading(const ['DATE', 'METHOD / NOTE', 'AMOUNT'], const [2, 4, 2]),
           if (data.payments.isEmpty) _row(const ['—', 'No payment recorded', '—'], const [2, 4, 2]),
           ...data.paymentRows.map((line) => _row(line, const [2, 4, 2])),
           const SizedBox(height: 12),
-          Container(decoration: BoxDecoration(color: invoiceNavy,
+          Container(decoration: BoxDecoration(color: invoiceWarm,
             border: Border.all(color: invoicePale), borderRadius: BorderRadius.circular(8)),
             child: Column(children: [
               Padding(padding: const EdgeInsets.all(10), child: Row(children: [
@@ -274,7 +274,7 @@ class InvoicePaper extends StatelessWidget {
                 _total('CYCLE PAID', data.paid),
                 _total(data.isUpcoming ? 'UPCOMING RENT' : 'PENDING', data.pending, gold: true),
               ])),
-              Container(width: double.infinity, color: invoiceWarm, padding: const EdgeInsets.all(7),
+              Container(width: double.infinity, color: Colors.white, padding: const EdgeInsets.all(7),
                 child: Text('Advance: ' + moneyLabel(data.advance) + ' (Refundable)  ·  '
                   + (b['cycle_days'] ?? 30).toString() + '-day cycle  ·  Transport Cycle #1 only',
                   style: const TextStyle(fontSize: 8, fontWeight: FontWeight.w700))),
@@ -286,42 +286,43 @@ class InvoicePaper extends StatelessWidget {
                 const Text('TERMS & CONDITIONS', style: TextStyle(fontSize: 8,
                   fontWeight: FontWeight.w900, color: invoiceNavy)),
                 const SizedBox(height: 4),
-                Text(data.terms, style: const TextStyle(fontSize: 7.5, height: 1.3)),
+                Text(data.terms, style: const TextStyle(fontSize: 8.5, height: 1.3)),
               ])),
-          const SizedBox(height: 18),
+          const SizedBox(height: 28),
+          const Row(children:[Expanded(child:Divider(color:invoiceMuted)),SizedBox(width:155),Expanded(child:Divider(color:invoiceMuted))]),
           const Row(children: [
             Expanded(child: Text('CUSTOMER SIGNATURE', style: TextStyle(color: invoiceMuted, fontSize: 8))),
             Expanded(child: Text('FOR S.A TRADERS', textAlign: TextAlign.right,
               style: TextStyle(color: invoiceMuted, fontSize: 8))),
           ]),
-        ])));
+        ])))));
   }
   Widget _info(String label, List<String> values) => Container(
     color: invoicePale, padding: const EdgeInsets.all(8),
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(label, style: const TextStyle(color: invoiceMuted, fontSize: 8, fontWeight: FontWeight.w800)),
+      Text(label, style: const TextStyle(color: invoiceGold, fontSize: 10, fontWeight: FontWeight.w800)),
       const SizedBox(height: 3), ...values.map((v) => Text(v, style: const TextStyle(fontSize: 8))),
     ]));
   Widget _caption(String label) => Padding(padding: const EdgeInsets.only(top: 12, bottom: 5),
     child: Text(label, style: const TextStyle(color: invoiceGold, fontSize: 10,
       fontWeight: FontWeight.w900, letterSpacing: 1)));
-  Widget _heading(List<String> values, List<int> widths) => Container(color: invoiceNavy,
+  Widget _heading(List<String> values, List<int> widths) => Container(decoration:const BoxDecoration(border:Border(bottom:BorderSide(color:invoiceNavy))),
     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
     child: Row(children: List.generate(values.length, (i) => Expanded(flex: widths[i],
       child: Text(values[i], textAlign: i == 0 ? TextAlign.left : TextAlign.right,
-        style: const TextStyle(color: Colors.white, fontSize: 8, fontWeight: FontWeight.w800))))));
+        style: const TextStyle(color: invoiceNavy, fontSize: 9, fontWeight: FontWeight.w800))))));
   Widget _row(List<String> values, List<int> widths, {bool highlight = false}) =>
-    Container(color: highlight ? invoiceWarm : Colors.white,
+    Container(decoration:BoxDecoration(color: highlight ? invoiceWarm : Colors.white,border:const Border(bottom:BorderSide(color:Color(0xffd5cec5),width:.6))),
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
       child: Row(children: List.generate(values.length, (i) => Expanded(flex: widths[i],
-        child: Text(values[i], maxLines: 2, overflow: TextOverflow.ellipsis,
+        child: Text(values[i],
           textAlign: i == 0 ? TextAlign.left : TextAlign.right,
           style: TextStyle(fontSize: 9, fontWeight: highlight ? FontWeight.w800 : FontWeight.w500))))));
   Widget _total(String label, num value, {bool gold = false}) => Expanded(
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(label, style: const TextStyle(color: Colors.white70, fontSize: 7)),
+      Text(label, style: const TextStyle(color: invoiceMuted, fontSize: 8)),
       FittedBox(child: Text(moneyLabel(value), style: TextStyle(
-        color: gold ? invoiceGold : Colors.white, fontSize: 15, fontWeight: FontWeight.w900))),
+        color: gold ? invoiceGold : invoiceNavy, fontSize: 15, fontWeight: FontWeight.w900))),
     ]));
 }
 
@@ -329,64 +330,61 @@ class InvoiceMark extends StatelessWidget {
   const InvoiceMark({super.key});
   @override Widget build(BuildContext context) => Container(width: 32, height: 32,
     decoration: BoxDecoration(color: invoicePale, borderRadius: BorderRadius.circular(6),
-      border: Border.all(color: invoiceNavy, width: 1.3)),
+      border: Border.all(color: invoiceGold, width: 1.3)),
     alignment: Alignment.center,
     child: const Text('SA', style: TextStyle(color: invoiceNavy,
-      fontWeight: FontWeight.w900, fontSize: 14, letterSpacing: -2)));
+      fontWeight: FontWeight.w900, fontSize: 18, letterSpacing: -2)));
 }
 
 Future<Uint8List> buildInvoicePdf(InvoiceData data, Uint8List logo) async {
-  final navy = PdfColor.fromHex('#05637F'), gold = PdfColor.fromHex('#75D5EF');
-  final pale = PdfColor.fromHex('#EDF5F8'), warm = PdfColor.fromHex('#DDEFF4');
-  final doc = pw.Document();
+  final navy = PdfColor.fromHex('#242220'), gold = PdfColor.fromHex('#914516');
+  final pale = PdfColor.fromHex('#FFFFFF'), warm = PdfColor.fromHex('#F3EFE9');
+  final doc = pw.Document(theme:pw.ThemeData.withFont(base:pw.Font.times(),bold:pw.Font.timesBold()));
   String pdfMoney(num value) => 'Rs ' + NumberFormat('#,##,##0.00', 'en_IN').format(value);
   List<String> clean(List<String> row) => row.map((v) => v
     .replaceAll('₹', 'Rs ').replaceAll('—', '-').replaceAll('–', '-')
     .replaceAll('·', '-')).toList();
-  pw.Widget heading(List<String> values, List<int> widths) => pw.Container(color: navy,
+  pw.Widget heading(List<String> values, List<int> widths) => pw.Container(decoration:pw.BoxDecoration(border:pw.Border(bottom:pw.BorderSide(color:navy))),
     padding: const pw.EdgeInsets.all(6), child: pw.Row(children: List.generate(values.length,
       (i) => pw.Expanded(flex: widths[i], child: pw.Text(values[i],
         textAlign: i == 0 ? pw.TextAlign.left : pw.TextAlign.right,
-        style: pw.TextStyle(color: PdfColors.white, fontSize: 8, fontWeight: pw.FontWeight.bold))))));
+        style: pw.TextStyle(color: navy, fontSize: 9, fontWeight: pw.FontWeight.bold))))));
   pw.Widget row(List<String> values, List<int> widths, {bool highlight = false}) =>
-    pw.Container(color: highlight ? warm : PdfColors.white,
+    pw.Container(decoration:pw.BoxDecoration(color:highlight?warm:PdfColors.white,border:pw.Border(bottom:pw.BorderSide(color:PdfColors.grey400,width:.5))),
       padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 5),
       child: pw.Row(children: List.generate(values.length, (i) => pw.Expanded(
         flex: widths[i], child: pw.Text(clean(values)[i], textAlign: i == 0 ?
           pw.TextAlign.left : pw.TextAlign.right,
-          style: pw.TextStyle(fontSize: 8, fontWeight: highlight ? pw.FontWeight.bold : null))))));
+          style: pw.TextStyle(fontSize: 10, fontWeight: highlight ? pw.FontWeight.bold : null))))));
   pw.Widget title(String value) => pw.Padding(padding: const pw.EdgeInsets.only(top: 12, bottom: 5),
-    child: pw.Text(value, style: pw.TextStyle(color: gold, fontWeight: pw.FontWeight.bold, fontSize: 9)));
+    child: pw.Text(value, style: pw.TextStyle(color: gold, fontWeight: pw.FontWeight.bold, fontSize: 12)));
   pw.Widget info(String label, List<String> lines) => pw.Expanded(child: pw.Container(
     color: pale, padding: const pw.EdgeInsets.all(9),
     child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-      pw.Text(label, style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold)),
-      pw.SizedBox(height: 4), ...lines.map((v) => pw.Text(v, style: const pw.TextStyle(fontSize: 8))),
+      pw.Text(label, style: pw.TextStyle(color:gold,fontSize: 11, fontWeight: pw.FontWeight.bold)),
+      pw.SizedBox(height: 4), ...lines.map((v) => pw.Text(clean([v]).first, style: const pw.TextStyle(fontSize: 10))),
     ])));
   doc.addPage(pw.MultiPage(pageFormat: PdfPageFormat.a4, margin: const pw.EdgeInsets.all(30),
     build: (context) => [
       pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
         pw.Container(width: 36, height: 36, alignment: pw.Alignment.center,
-          decoration: pw.BoxDecoration(color: pale, border: pw.Border.all(color: navy)),
+          decoration: pw.BoxDecoration(color: pale, border: pw.Border.all(color: gold)),
           child: pw.Text('SA', style: pw.TextStyle(color: navy, fontSize: 16,
             fontWeight: pw.FontWeight.bold))), pw.SizedBox(width: 9),
         pw.Expanded(child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-          pw.Text(businessName, style: pw.TextStyle(color: navy, fontSize: 18,
+          pw.Text(businessName, style: pw.TextStyle(color: navy, fontSize: 23,
             fontWeight: pw.FontWeight.bold)),
           pw.Text('SCAFFOLDING & CONSTRUCTION MATERIALS',
             style: pw.TextStyle(color: gold, fontSize: 7)),
           pw.Text(businessAddress + ' - Ph: ' + businessPhones,
-            style: const pw.TextStyle(fontSize: 7)),
+            style: const pw.TextStyle(fontSize: 9)),
         ])),
         pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
           pw.Text(data.isUpcoming ? 'UPCOMING - ADVANCE PREVIEW' : 'RENTAL INVOICE',
             style: const pw.TextStyle(fontSize: 8)),
-          pw.Container(color: navy, padding: const pw.EdgeInsets.all(5),
-            child: pw.Text(data.number, style: pw.TextStyle(color: PdfColors.white,
-              fontSize: 10, fontWeight: pw.FontWeight.bold))),
-          pw.Text('Date: ' + displayDate(DateTime.now()), style: const pw.TextStyle(fontSize: 8)),
-          pw.Text('Cycle #${data.cycle['index']}: ${displayDate(data.cycle['start_date'])} - ${displayDate(data.cycle['end_date'])}',
-            style: const pw.TextStyle(fontSize: 7)),
+          pw.Text('#${data.number}', style:pw.TextStyle(color:navy,fontSize:26,fontWeight:pw.FontWeight.bold)),
+          pw.Text('Date: ' + displayDate(shopDay()),style:const pw.TextStyle(fontSize:10)),
+          pw.Text("Cycle #${data.cycle['index']}",style:const pw.TextStyle(fontSize:10)),
         ]),
       ]),
       pw.SizedBox(height: 8), pw.Container(height: 2, color: gold),
@@ -406,24 +404,24 @@ Future<Uint8List> buildInvoicePdf(InvoiceData data, Uint8List logo) async {
       ...data.lines.map((v) => row(v, const [4, 1, 2])),
       row(['Materials total', '', pdfMoney(data.rent.rentTotal)], const [4, 1, 2], highlight: true),
       title('RENTAL CYCLE #${data.cycle['index']}'),
-      heading(const ['#', 'PERIOD', 'RENT', 'TRANS', 'TOTAL'], const [1, 4, 2, 2, 2]),
-      if (data.cycles.isEmpty) row(const ['—', 'No cycles yet', '', '', ''], const [1, 4, 2, 2, 2]),
+      heading(const ['#', 'PERIOD', 'RENT', 'TRANSPORT', 'TOTAL'], const [1, 6, 3, 3, 3]),
+      if (data.cycles.isEmpty) row(const ['—', 'No cycles yet', '', '', ''], const [1, 6, 3, 3, 3]),
       ...data.cycleRows.asMap().entries.map((entry) =>
-        row(entry.value, const [1, 4, 2, 2, 2],
+        row(entry.value, const [1, 6, 3, 3, 3],
           highlight: entry.key == data.cycleRows.length - 1)),
       title('PAYMENTS RECEIVED'),
       heading(const ['DATE', 'METHOD / NOTE', 'AMOUNT (Rs)'], const [2, 4, 2]),
       if (data.payments.isEmpty) row(const ['—', 'No payment recorded', '—'], const [2, 4, 2]),
       ...data.paymentRows.map((v) => row(v, const [2, 4, 2])),
       pw.SizedBox(height: 12),
-      pw.Container(color: navy, padding: const pw.EdgeInsets.all(12),
+      pw.Container(color: warm, padding: const pw.EdgeInsets.all(12),
         child: pw.Row(children: [
-          for (final item in [(data.isUpcoming ? 'UPCOMING CYCLE RENT' : 'CYCLE DUE', data.total, PdfColors.white),
-            ('CYCLE PAID', data.paid, PdfColors.white),
+          for (final item in [(data.isUpcoming ? 'UPCOMING CYCLE RENT' : 'CYCLE DUE', data.total, navy),
+            ('CYCLE PAID', data.paid, navy),
             (data.isUpcoming ? 'UPCOMING RENT' : 'PENDING', data.pending, gold)])
             pw.Expanded(child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start,
               children: [
-                pw.Text(item.$1, style: const pw.TextStyle(color: PdfColors.white, fontSize: 8)),
+                pw.Text(item.$1, style: pw.TextStyle(color: navy, fontSize: 9)),
                 pw.Text(pdfMoney(item.$2), style: pw.TextStyle(color: item.$3, fontSize: 14,
                   fontWeight: pw.FontWeight.bold)),
               ])),
@@ -438,9 +436,10 @@ Future<Uint8List> buildInvoicePdf(InvoiceData data, Uint8List logo) async {
             fontWeight: pw.FontWeight.bold, fontSize: 8)),
           pw.SizedBox(height: 4),
           pw.Text(data.terms.replaceAll('₹', 'Rs ').replaceAll('–', '-'),
-            style: const pw.TextStyle(fontSize: 7)),
+            style: const pw.TextStyle(fontSize: 9)),
         ])),
-      pw.SizedBox(height: 25),
+      pw.SizedBox(height: 32),
+      pw.Row(children:[pw.Container(width:145,height:.6,color:navy),pw.Spacer(),pw.Container(width:145,height:.6,color:navy)]),pw.SizedBox(height:5),
       pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
         pw.Text('CUSTOMER SIGNATURE', style: const pw.TextStyle(fontSize: 8)),
         pw.Text('FOR S.A TRADERS', style: const pw.TextStyle(fontSize: 8)),

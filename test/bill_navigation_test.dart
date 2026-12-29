@@ -67,11 +67,11 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text(entry.value), findsOneWidget);
         expect(find.text('Invoice'), findsOneWidget);
-        expect(find.text('Receive payment').hitTestable(),findsOneWidget);
+        expect(find.text(entry.key=='Materials'?'Issue items':'Receive payment').hitTestable(),findsOneWidget);
         expect(find.text('Return items').hitTestable(),findsOneWidget);
         if (entry.key == 'Materials') {
           expect(find.text('Return items'), findsOneWidget);
-          expect(find.text('Add material'), findsOneWidget);
+          expect(find.text('Issued'), findsOneWidget);
         }
         expect(tester.takeException(), isNull);
       }
@@ -88,8 +88,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Edit bill #2504'),findsOneWidget);
     expect(find.text('Bill number'),findsOneWidget);
-    expect(find.text('Review changes'),findsOneWidget);
-    await tester.drag(find.byType(ListView),const Offset(0,-450));
+    expect(find.text('Continue to materials'),findsOneWidget);
+    await tester.drag(find.byType(SingleChildScrollView).first,const Offset(0,-450));
     await tester.pumpAndSettle();
     expect(tester.takeException(),isNull);
   });
@@ -101,6 +101,8 @@ void main() {
     final copy=<String,dynamic>{...bill,'jackey_qty':0,'sheet_qty':0,'span_qty':0};
     await tester.pumpWidget(ProviderScope(child:MaterialApp(theme:buildTheme(),
       home:BillFormScreen(initialBill:copy))));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue to materials'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Add one Jackey'));
     await tester.pumpAndSettle();

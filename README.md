@@ -192,3 +192,9 @@ These are **proposed follow-ups, not shipped features or release promises**. Upd
 - Home shows outstanding active rental charges and today's dated rental receipts, with New bill, Receive, Issue and Return shortcuts. Select an open bill to reach Materials. Recent open bills sort newest first.
 - Bill details keeps its four tabs. Receive payment and Return items stay within reach on unsettled bills. The progress bar represents paid share of total charges. No schema, financial calculation or permission changes.
 - Phone tests check that shortcuts and persistent actions can be tapped.
+
+### 2.3.0 (32) · Rental workflow and invoice
+- Customer, Materials, Charges and Review replace the long rental form. New bills can save one local draft per signed-in user on this device. Load with the restore icon. The draft includes customer information and is cleared on matching bill creation.
+- Equipment and Wood & runner use separate selectors. Wood accepts length times pieces, e.g. 6*7+7*5 gives 12 pieces, 77 feet and ₹1,386 at ₹18/ft. Charges display outbound/inbound trips, handling and the separate refundable deposit.
+- Bill Materials shows issued quantities including additions, returned quantities, current pieces, wood sizes and expandable unused items. The primary action here is Issue items. Other tabs retain Receive payment.
+- White rental invoice, charcoal text, bronze headings and aligned numeric columns for preview, PNG and A4 PDF. The PDF uses Rs for currency. No per-item rates, rent changes, Firestore migrations or new permissions.
