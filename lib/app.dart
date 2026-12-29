@@ -1,3 +1,4 @@
+import 'features/admin/domain/recovery.dart';
 import 'dart:convert';
 import 'features/billing/presentation/bill_navigation.dart';
 import 'features/notifications/data/reminder_service.dart';
@@ -26,7 +27,7 @@ class SATradersApp extends ConsumerWidget {
       builder: (context, mode, _) => MaterialApp(
       navigatorKey:billNavigatorKey,title:'S.A Traders', debugShowCheckedModeBanner:false, theme:buildTheme(),
       darkTheme: buildTheme(Brightness.dark), themeMode: mode,
-      home:auth.when(data:(user)=>user==null?const LoginScreen():const HomeShell(),loading:()=>const _Loading(),error:(e,_)=>_Error(message:'Authentication could not start: $e'))));
+      home:auth.when(data:(user)=>user==null?const LoginScreen():RecoveryHost(key:ValueKey(user.uid),uid:user.uid,child:const HomeShell()),loading:()=>const _Loading(),error:(e,_)=>_Error(message:'Authentication could not start: $e'))));
   }
 }
 class _Loading extends StatelessWidget { const _Loading(); @override Widget build(BuildContext context)=>const Scaffold(body:Center(child:CircularProgressIndicator())); }

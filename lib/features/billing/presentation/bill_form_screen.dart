@@ -80,7 +80,7 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
       IconData? icon}) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final p = AppPalette.of(context);
-    final border = OutlineInputBorder(borderRadius: BorderRadius.circular(16),
+    final border = OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.control),
       borderSide: BorderSide(color: p.border));
     return TextFormField(
       controller: c[key], readOnly: readOnly,
@@ -181,6 +181,7 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
           tooltip: 'Remove one ${spec.label}', onPressed: () => change(-1),
           icon: const Icon(Icons.remove,size: 18),padding: EdgeInsets.zero)),
         Expanded(child: TextFormField(controller: controller,
+          onTap:()=>controller.selection=TextSelection(baseOffset:0,extentOffset:controller.text.length),
           textAlign: TextAlign.center,
           keyboardType: TextInputType.number,
           style: TextStyle(color: p.ink,fontWeight: FontWeight.w900,fontSize: 17),
@@ -218,7 +219,7 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
     return Padding(padding: const EdgeInsets.only(bottom: 9),
       child: Container(padding: const EdgeInsets.symmetric(horizontal: 11,vertical: 9),
         decoration: BoxDecoration(color: p.subtle.withValues(alpha: .45),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.control),
           border: Border.all(color: p.border.withValues(alpha: .8))),
         child: LayoutBuilder(builder: (context, constraints) =>
           constraints.maxWidth < 270
@@ -403,6 +404,33 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
       line('Refundable deposit',moneyLabel(amount('advance_amount')))
     ]));
   });
+  Future<void> pickCustomer()async{
+    final rows=await ref.read(billsProvider.future).catchError((Object _)=><Map<String,dynamic>>[]);
+    if(!mounted)return;
+    final choices=<String,Map<String,dynamic>>{};
+    for(final b in rows){
+      final key=jsonEncode([for(final k in ['name','mobile','place'])"${b[k]??''}"]);
+      choices[key]=b;
+    }
+    var query='';
+    final row=await showModalBottomSheet<Map<String,dynamic>>(context:context,isScrollControlled:true,
+      useSafeArea:true,showDragHandle:true,builder:(sheet)=>StatefulBuilder(builder:(_,update){
+        final matches=choices.entries.where((e)=>e.key.toLowerCase().contains(query)).toList();
+        return Padding(padding:EdgeInsets.only(bottom:MediaQuery.viewInsetsOf(sheet).bottom),
+          child:FractionallySizedBox(heightFactor:.8,child:Column(children:[
+            Padding(padding:const EdgeInsets.all(16),child:TextField(decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'Name, mobile or site'),
+              onChanged:(v)=>update(()=>query=v.trim().toLowerCase()))),
+            if(matches.isEmpty)const Text('No customers available'),
+            Expanded(child:ListView.builder(itemCount:matches.length,itemBuilder:(_,i){
+              final b=matches[i].value;
+              return ListTile(title:Text("${b['name']??''}"),subtitle:Text("${b['mobile']??''} · ${b['place']??''}"),onTap:()=>Navigator.pop(sheet,b));
+            }))
+          ])));
+      }));
+    if(row!=null&&mounted){
+      for(final k in ['name','mobile','place']){c[k]!.text="${row[k]??''}";}
+    }
+  }
   void go(int next){
     FocusScope.of(context).unfocus();
     if(next>step){
@@ -442,6 +470,7 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
         ]),
       bottomNavigationBar:SafeArea(top:false,child:Padding(padding:const EdgeInsets.fromLTRB(16,6,16,12),
         child:Column(mainAxisSize:MainAxisSize.min,children:[
+          if(step==2)AnimatedBuilder(animation:estimateChanges,builder:(_,__)=>line('First cycle estimate',moneyLabel(estimatedFirstCycle))),
           if(step==1)AnimatedBuilder(animation:estimateChanges,builder:(_,__)=>wood?
             line('Wood subtotal',moneyLabel(rent.woodTotal)):_reviewSummary()),
           const SizedBox(height:6),
@@ -462,6 +491,9 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
             Icons.receipt_long_outlined,[
               _space(_field('bill_no','Bill number',readOnly: editing,
                 icon: Icons.tag)),
+              if(!editing)Align(alignment:Alignment.centerLeft,child:TextButton.icon(
+                icon:const Icon(Icons.person_search_outlined),label:const Text('Use existing customer'),
+                onPressed:pickCustomer)),
               _space(_field('name','Customer name',icon: Icons.person_outline)),
               _space(_field('mobile','Mobile number',icon: Icons.call_outlined)),
               _field('place','Site / place',icon: Icons.location_on_outlined),

@@ -25,6 +25,8 @@ class HomeScreen extends ConsumerWidget {
     final pending=active.fold<double>(0,(v,b)=>v+(b['pending'] as num).toDouble());
     final today=shopDay();
 
+    final unpaid=active.where((b)=>b['pending']>0).toList()
+      ..sort((a,b)=>(b['pending'] as num).compareTo(a['pending'] as num));
     final reminderRows=active.map((b)=><String,dynamic>{
       'billNo':'${b['bill_no']}','name':b['name']??'Customer',
       'start':b['start_date']??'','paid':b['total_paid'],
@@ -48,9 +50,20 @@ class HomeScreen extends ConsumerWidget {
             onTap:()=>Navigator.pop(sheet,"${b['bill_no']}")),
         ])));
       if(id!=null&&context.mounted)await Navigator.push(context,MaterialPageRoute(
-        builder:(_)=>BillDetailScreen(billNo:id,initialTab:2)));
+        builder:(_)=>BillDetailScreen(billNo:id,initialTab:2,initialReturn:back)));
     }
     final p=AppPalette.of(context);
+    void collections()=>showModalBottomSheet<void>(context:context,showDragHandle:true,
+      builder:(sheet)=>SafeArea(child:ListView.builder(itemCount:unpaid.length+1,itemBuilder:(_,index){
+        if(index==0)return ListTile(title:const Text('Pending collections'),subtitle:Text('${unpaid.length} open balances · ${moneyLabel(pending)}'));
+        final bill=unpaid[index-1];
+        return ListTile(title:Text("${bill['name']} · #${bill['bill_no']}"),
+          subtitle:Text(moneyLabel(bill['pending']),style:TextStyle(color:p.danger,fontWeight:FontWeight.bold)),
+          trailing:const Icon(Icons.chevron_right),onTap:(){
+            Navigator.pop(sheet);
+            Navigator.push(context,MaterialPageRoute(builder:(_)=>BillDetailScreen(billNo:"${bill['bill_no']}",initialTab:3)));
+          });
+      })));
     void openAlerts()=>Navigator.push(context,
       MaterialPageRoute(builder:(_)=>const NotificationsScreen()));
     return GlassBackdrop(child:Scaffold(backgroundColor:Colors.transparent,
@@ -70,15 +83,16 @@ class HomeScreen extends ConsumerWidget {
         padding:const EdgeInsets.fromLTRB(16,8,16,110),children:[
           Text('Rental overview',style:Theme.of(context).textTheme.titleMedium),
           const SizedBox(height:12),
-          MidnightBalance(label:'Outstanding',amount:moneyLabel(pending),
+          InkWell(onTap:collections,child:MidnightBalance(label:'Outstanding',amount:moneyLabel(pending),
             footer:Wrap(spacing:12,runSpacing:4,children:[
               const Text('Collected today',style:TextStyle(color:Colors.white)),
               Text(moneyLabel(collected),style:const TextStyle(color:Colors.white,fontWeight:FontWeight.bold)),
-            ])),
+              Text('${unpaid.length} pending bills  ›',style:const TextStyle(color:Colors.white)),
+            ]))),
           const SizedBox(height:20),
           Row(children:[
             _action(context,'New bill',Icons.note_add_outlined,onCreate??()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const BillFormScreen()))),
-            _action(context,'Receive',Icons.south_west_rounded,()=>onNavigate(2)),
+            _action(context,'Receive',Icons.south_west_rounded,collections),
             _action(context,'Issue',Icons.send_outlined,()=>movement(false)),
             _action(context,'Return',Icons.undo_rounded,()=>movement(true)),
           ]),

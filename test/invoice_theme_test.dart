@@ -47,6 +47,7 @@ void main() {
     expect(bill['total_due'], 13350); // advance preview never changes Firestore debt
     expect(upcoming.paymentRows, isEmpty);
     expect(upcoming.cycleRows, hasLength(1));
+    expect(data.lines.first[2],"₹65.00");
     expect(data.lines.map((l) => l.first), containsAll(['Jackey', 'Sheet']));
   });
   testWidgets('dark theme keeps surfaces, ink, and primary button contrasting', (tester) async {

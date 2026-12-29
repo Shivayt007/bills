@@ -67,6 +67,8 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text(entry.value), findsOneWidget);
         expect(find.text('Invoice'), findsOneWidget);
+        expect(find.text('Issue items').hitTestable(),findsOneWidget);
+        expect(find.text('Receive payment').hitTestable(),findsOneWidget);
         expect(find.text(entry.key=='Materials'?'Issue items':'Receive payment').hitTestable(),findsOneWidget);
         expect(find.text('Return items').hitTestable(),findsOneWidget);
         if (entry.key == 'Materials') {

@@ -21,12 +21,14 @@ import '../../inventory/presentation/customer_material_statement_screen.dart';
 final billDetailProvider = FutureProvider.autoDispose.family<Map<String,dynamic>?, String>((ref, id) => ref.watch(billingRepositoryProvider).get('bills', id));
 
 class BillDetailScreen extends ConsumerStatefulWidget {
-  const BillDetailScreen({super.key, required this.billNo,this.initialTab=0});
+  const BillDetailScreen({super.key, required this.billNo,this.initialTab=0,this.initialReturn});
+  final bool? initialReturn;
   final int initialTab;
   final String billNo;
   @override ConsumerState<BillDetailScreen> createState() => _BillDetailScreenState();
 }
 class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
+  bool opened=false;
   String _money(num value)=>NumberFormat.currency(locale:'en_IN',symbol:'₹',decimalDigits:value%1==0?0:2).format(value);
   String get billNo => widget.billNo;
   static const navy = Color(0xff061d3b), emerald = Color(0xff009f65);
@@ -46,6 +48,14 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
         ])));
     final now = DateTime.now().toUtc();
     final b = hydrateRentalBill(raw, today: shopDay(now));
+    if(!opened&&widget.initialReturn!=null&&b['settlement']==null&&b['status']!='closed'){
+      opened=true;
+      WidgetsBinding.instance.addPostFrameCallback((_){
+        if(mounted&&ModalRoute.of(context)?.isCurrent==true){
+          _materialChange(context,ref,b,isReturn:widget.initialReturn!);
+        }
+      });
+    }
     final cycles = (b['cycles'] as List).cast<Map>();
     final payments = (b['payments'] as List).cast<Map>();
     final active = cycles.lastOrNull;
@@ -201,6 +211,12 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
               const SizedBox(height:14),
             ]),
             _section('payments', [
+              if(historyRows(b['payment_audit']).isNotEmpty)
+                ExpansionTile(title:const Text('Payment corrections'),leading:const Icon(Icons.history),
+                  children:[for(final event in historyRows(b['payment_audit']).reversed)
+                    ListTile(title:Text("${event['action']} · ${_money(event['before']?['amount']??event['payment']?['amount']??0)}${event['after']==null?'':' → ${_money(event['after']['amount']??0)}'}"),
+                      subtitle:Text("${event['at']??event['deleted_at']??''} · ${event['by']??event['deleted_by']??''}"))]),
+
 
                 if(overview.unallocatedCredit>0) Padding(
                   padding:const EdgeInsets.only(top:10),
@@ -225,22 +241,20 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
           ]),
             ]),
           ])),
-          if(b['settlement']==null) Builder(builder:(ctx){
-            final controller=DefaultTabController.of(ctx);
-            return AnimatedBuilder(animation:controller,builder:(_,__){
-              final issue=controller.index==2;
-              return Padding(padding:const EdgeInsets.fromLTRB(12,8,12,10),
+          if(b['settlement']==null) Padding(padding:const EdgeInsets.fromLTRB(12,8,12,10),
             child:Row(children:[
-              Expanded(flex:6,child:FilledButton(
-                style:FilledButton.styleFrom(padding:const EdgeInsets.symmetric(horizontal:6)),
-                onPressed:issue?()=>_materialChange(context,ref,b,isReturn:false):()=>_recordPayment(context,ref,b,cycles,selectedCycle:pendingCycles.firstOrNull?.cycle),
-                child:FittedBox(fit:BoxFit.scaleDown,child:Text(issue?'Issue items':'Receive payment')))),
-              const SizedBox(width:8),
-              Expanded(flex:5,child:OutlinedButton(
-                style:OutlinedButton.styleFrom(padding:const EdgeInsets.symmetric(horizontal:6)),
-                onPressed:()=>_materialChange(context,ref,b,isReturn:true),
-                child:const FittedBox(fit:BoxFit.scaleDown,child:Text('Return items')))),
-            ]));});}),
+              Expanded(flex:4,child:FilledButton(
+                style:FilledButton.styleFrom(padding:EdgeInsets.zero),
+                onPressed:()=>_recordPayment(context,ref,b,cycles,selectedCycle:pendingCycles.firstOrNull?.cycle),
+                child:const FittedBox(fit:BoxFit.scaleDown,child:Text('Receive payment')))),
+              for(final back in [false,true])...[
+                const SizedBox(width:6),
+                Expanded(flex:3,child:OutlinedButton(
+                  style:OutlinedButton.styleFrom(padding:EdgeInsets.zero),
+                  onPressed:()=>_materialChange(context,ref,b,isReturn:back),
+                  child:FittedBox(fit:BoxFit.scaleDown,child:Text(back?'Return items':'Issue items'))))
+              ]
+            ])),
         ])),
       ))),
     );

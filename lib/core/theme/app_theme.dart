@@ -14,7 +14,7 @@ abstract final class AppSpace {
   static const xxs = 4.0, xs = 8.0, sm = 12.0, md = 16.0, lg = 24.0, xl = 32.0;
 }
 abstract final class AppRadius {
-  static const control = 16.0, card = 22.0, hero = 28.0;
+  static const control = 12.0, card = 16.0, hero = 28.0;
 }
 abstract final class AppMotion {
   static const quick = Duration(milliseconds: 180), standard = Duration(milliseconds: 260);
@@ -94,7 +94,7 @@ ThemeData buildTheme([Brightness brightness = Brightness.light]) {
       elevation: 0, centerTitle: false, surfaceTintColor: Colors.transparent,
       titleTextStyle: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: p.ink)),
     cardTheme: CardThemeData(color: p.surface, surfaceTintColor: Colors.transparent,
-      elevation: 0, margin: EdgeInsets.zero,
+      elevation: 0, margin: const EdgeInsets.symmetric(vertical: 4),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.card),
         side: BorderSide(color: p.border))),
     navigationBarTheme: NavigationBarThemeData(backgroundColor: p.surface,
@@ -112,14 +112,16 @@ ThemeData buildTheme([Brightness brightness = Brightness.light]) {
       focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.control),
         borderSide: BorderSide(color: p.accent, width: 2))),
     dividerColor: p.border,
+    listTileTheme: ListTileThemeData(iconColor:p.accent,contentPadding:const EdgeInsets.symmetric(horizontal:16,vertical:3),titleTextStyle:type.titleMedium,subtitleTextStyle:type.bodySmall),
+    tabBarTheme: TabBarThemeData(labelColor:p.accent,unselectedLabelColor:p.muted,indicatorColor:p.accent,dividerColor:p.border),
     bottomSheetTheme: BottomSheetThemeData(backgroundColor:p.surface,dragHandleColor:p.muted),
     filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(
       backgroundColor:const Color(0xFF6045D8),foregroundColor:Colors.white,
-      minimumSize: const Size(48, 48), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+      minimumSize: const Size(48, 48), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.control)),
       padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 13),
       textStyle: const TextStyle(fontWeight: FontWeight.w800))),
     outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(
-      minimumSize: const Size(48, 48), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+      minimumSize: const Size(48, 48), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.control)),
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12))),
     floatingActionButtonTheme: FloatingActionButtonThemeData(
       backgroundColor: p.accent, foregroundColor: scheme.onPrimary),

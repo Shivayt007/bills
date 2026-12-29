@@ -1,3 +1,4 @@
+import '../domain/recovery.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -31,7 +32,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     try {
       final data = <String, List<Map<String, dynamic>>>{};
       for (final collection in storeKeys.keys) {
-        data[collection] = await ref.read(billingRepositoryProvider).all(collection);
+        data[collection] = await ref.read(billingRepositoryProvider).serverRows(collection);
       }
       final now = DateTime.now();
       final bytes = Uint8List.fromList(utf8.encode(BackupCodec.encode(data, now)));
@@ -45,6 +46,22 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
       if (mounted) setState(() => busy = false);
     }
   }
+
+  Widget recoveryPanel(DailyRecovery recovery)=>ListenableBuilder(listenable:recovery,builder:(_,__)=>Card(child:Column(children:[
+    SwitchListTile(title:const Text('Daily recovery copies'),subtitle:const Text('While online with the app open. Keeps three days on this phone. Uninstalling removes them. Export a copy before restoring.'),
+      value:recovery.enabled,onChanged:busy||recovery.running?null:(v)=>recovery.run(enable:v)),
+    if(recovery.running)const LinearProgressIndicator(),
+    if(recovery.error!=null)ListTile(title:Text(recovery.error!),trailing:TextButton(onPressed:()=>recovery.run(),child:const Text('Retry'))),
+    for(final file in recovery.files)ListTile(leading:const Icon(Icons.restore),title:Text(file.uri.pathSegments.last.split('.').first),
+      trailing:TextButton(onPressed:busy?null:()async{
+        try{
+          final bytes=await file.readAsBytes();
+          BackupCodec.decode(bytes);
+          if(!mounted||!await ref.read(authRepositoryProvider).isAdmin())return;
+          await FilePicker.saveFile(fileName:'SA-${file.uri.pathSegments.last}',bytes:bytes);
+        }catch(_){_show('Could not export this copy');}
+      },child:const Text('Export')))
+  ])));
 
   Future<void> _import() async {
     setState(() { busy = true; message = null; });
@@ -73,13 +90,16 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
       if (approved != true) return;
       final repo=ref.read(billingRepositoryProvider);
       final prior=<String,List<Map<String,dynamic>>>{};
-      for(final store in stores.keys){prior[store]=await repo.all(store);}
+      for(final store in stores.keys){prior[store]=await repo.serverRows(store);}
       final now=DateTime.now();
+      final recoveryBytes=Uint8List.fromList(utf8.encode(BackupCodec.encode(prior,now)));
+      BackupCodec.decode(recoveryBytes);
       final saved=await FilePicker.saveFile(fileName:'SA-before-restore-${now.millisecondsSinceEpoch}.json',
         dialogTitle:'Save recovery copy before restore',
-        bytes:Uint8List.fromList(utf8.encode(BackupCodec.encode(prior,now))));
+        bytes:recoveryBytes);
       if(saved==null)return;
-      await repo.replaceAll(stores);
+      if(!mounted||!await ref.read(authRepositoryProvider).isAdmin())return;
+      await repo.replaceAll(stores,prior:prior);
       ref.invalidate(billsProvider);
       ref.invalidate(customBillsProvider);
       ref.invalidate(columnBoxBillsProvider);
@@ -107,6 +127,9 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
           'Select that file later to restore the same Firestore records.',
           style: Theme.of(context).textTheme.bodyMedium),
         const SizedBox(height: 22),
+        if(ref.watch(isAdminProvider).asData?.value==true&&ref.watch(authStateProvider).asData?.value!=null)
+          recoveryPanel(ref.watch(recoveryProvider(ref.watch(authStateProvider).requireValue!.uid))),
+
         Card(child: Padding(padding: const EdgeInsets.all(18),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text('Export file', style: Theme.of(context).textTheme.titleLarge),

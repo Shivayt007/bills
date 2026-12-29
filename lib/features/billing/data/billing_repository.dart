@@ -21,6 +21,11 @@ class BillingRepository {
   }
 
   Stream<List<Map<String,dynamic>>> watch(String store) => _store(store).snapshots().map((s)=>s.docs.map((d)=>d.data()).toList());
+  Future<List<Map<String,dynamic>>> serverRows(String store) async {
+    final snapshot=await _store(store).get(const GetOptions(source:Source.server));
+    if(snapshot.metadata.isFromCache||snapshot.metadata.hasPendingWrites)throw StateError("Wait for sync before backup");
+    return snapshot.docs.map((d)=>d.data()).toList();
+  }
   Future<List<Map<String,dynamic>>> all(String store) async => (await _store(store).get()).docs.map((d)=>d.data()).toList();
   Future<Map<String,dynamic>?> get(String store, String key) async =>
       (await (await _existingOrLegacy(store, key)).get()).data();
@@ -89,12 +94,15 @@ class BillingRepository {
     await firestore.runTransaction((tx)async{final s=await tx.get(ref);next=((s.data()?['value'] as num?)?.toInt()??0)+1;tx.set(ref,{'key':key,'value':next});});
     return next;
   }
-  Future<void> replaceAll(Map<String,List<Map<String,dynamic>>> stores) async {
+  Future<void> replaceAll(Map<String,List<Map<String,dynamic>>> stores, {required Map<String,List<Map<String,dynamic>>> prior}) async {
     final batch=firestore.batch();
     var writes=0;
     for(final entry in stores.entries){
       final store=_store(entry.key),key=storeKeys[entry.key]!;
       final existing=await store.get(const GetOptions(source:Source.server));
+      if(existing.metadata.hasPendingWrites||!const DeepCollectionEquality().equals(existing.docs.map((d)=>d.data()).toList(),prior[entry.key])){
+        throw StateError("Records changed during backup. Pause other work and retry.");
+      }
       final incoming=<String>{};
       for(final row in entry.value){
         final id=legacyDocumentId('${row[key]}');

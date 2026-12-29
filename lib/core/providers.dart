@@ -15,7 +15,7 @@ final inventoryProvider = StreamProvider((ref)=>ref.watch(billingRepositoryProvi
 final slipsProvider = StreamProvider((ref)=>ref.watch(billingRepositoryProvider).watch('slips'));
 final challansProvider = StreamProvider((ref)=>ref.watch(billingRepositoryProvider).watch('challans'));
 final settingsProvider = StreamProvider((ref)=>ref.watch(billingRepositoryProvider).watch('settings'));
-final isAdminProvider = FutureProvider((ref)=>ref.watch(authRepositoryProvider).isAdmin());
+final isAdminProvider = FutureProvider((ref) {ref.watch(authStateProvider);return ref.watch(authRepositoryProvider).isAdmin();});
 final hydratedBillsProvider = Provider((ref){
   final raw=ref.watch(billsProvider).asData?.value??const <Map<String,dynamic>>[];
   final now=DateTime.now().toUtc();

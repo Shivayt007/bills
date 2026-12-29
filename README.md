@@ -163,6 +163,13 @@ These are **proposed follow-ups, not shipped features or release promises**. Upd
 
 ## Documentation changelog
 
+### 2.5.0 (34) · Collections and recovery
+
+- Tap Outstanding or Receive for open rental balances, largest first. Issue and Return launch the selected bill movement. Unsettled bills keep all three actions across tabs. Payments shows prior payment corrections.
+- New rental bills can copy name, phone and site from rental history. Quantity taps select existing values and Charges shows a live first-cycle estimate. Shared controls, cards, tabs and lists use consistent spacing. Invoice images and A4 PDFs show rates, and PDFs include bill, cycle and page footers.
+- Under Backup & restore, admins can enable daily local copies per account. While online the app checks on opening, resuming and hourly in the foreground. Each new day reads all ten collections from the server. Validated copies rotate after three successful days in Android private no-backup storage. Uninstall or clearing storage removes them. Export off-device separately. To recover, export a dated copy then choose its JSON in Import. Manual export requires connectivity. Restore checks server contents again against the saved recovery data before batching. Pause concurrent work throughout, as collection reads are sequential and the check is not a transaction. Existing 500-write limit applies.
+- No new database, schema, or monetary rules. Added parity, invoice, navigation and recovery tests.
+
 - View Bill navigation update (pending device verification). Summary shows balances and customer details. Cycles lists each period once. Materials groups returns, additions and statements. Payments contains receipt history. Billing rules and Firestore fields are unchanged.
 
 - 2026-11-17: Adjusted Bill Details widget checks to verify actions in their new quick-action position and the fetched bill's amount card; the old assertions targeted offscreen content. No app logic changed in this follow-up.

@@ -4,6 +4,14 @@ import '../lib/features/billing/domain/billing_calculator.dart';
 // Reference expectations are transcribed from app.js calcRent/transport/
 // hydrateBill/snapshotForCycle rather than recalculated by the Dart code.
 void main(){
+  test("Partial returns, refundable advance and custom rent remain independent",(){
+    final raw=<String,dynamic>{"start_date":"2026-01-01","cycle_days":15,"jackey_qty":3,"jackey_rate":65,"loading_charge":25,"advance_amount":500,"payments":[{"amount":100}],"return_history":[{"effective_from_cycle":2,"items":{"jackey":1}}]};
+    final result=hydrateRentalBill(raw,today:DateTime.utc(2026,1,16));
+    expect(result["pending"],250);
+    expect(result["advance_locked"],500);
+    expect(result["cycles"][1]["rent"],130);
+    expect(customBillTotal(raw),415);
+  });
   group('JavaScript billing-engine parity fixtures',(){
     final bill=<String,dynamic>{'bill_no':'101','name':'Kumar','mobile':'9876543210','place':'Site A','start_date':'2026-11-03','cycle_days':30,'jackey_qty':2,'jackey_rate':65,'sheet_qty':3,'sheet_rate':35,'wood_12':'8×5+10×2','wood_12_rate':18,'runner':'6×2','runner_rate':7,'transport_up_trips':2,'transport_up_charge':50,'transport_down_trips':1,'transport_down_charge':60,'loading_charge':10,'unloading_charge':20,'advance_amount':1000,'status':'open','payments':[{'payment_id':'p1','amount':500,'payment_date':'2026-11-10'}],'return_history':<Map<String,dynamic>>[],'additional_history':<Map<String,dynamic>>[]};
     test('material, wood and first-cycle transport totals match app.js',(){

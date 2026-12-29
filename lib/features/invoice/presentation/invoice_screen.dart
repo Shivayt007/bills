@@ -82,11 +82,11 @@ class InvoiceData {
     }
     lines = [
       ...rent.materialLines.where((line) => (line['qty'] as int) > 0)
-        .map((line) => [line['label'].toString(), line['qty'].toString(),
+        .map((line) => [line['label'].toString(), line['qty'].toString(),moneyLabel(line['rate']),
           moneyLabel(line['amount'] as num)]),
       ...rent.woodLines.where((line) => (line['total_feet'] as num) > 0)
         .map((line) => [line['label'].toString(),
-          line['total_feet'].toString() + ' ft', moneyLabel(line['amount'] as num)]),
+          line['total_feet'].toString() + ' ft', moneyLabel(line['rate']), moneyLabel(line['amount'] as num)]),
     ];
   }
   final Map<String, dynamic> bill;
@@ -251,10 +251,10 @@ class InvoicePaper extends StatelessWidget {
               'Status: ' + (data.isUpcoming ? 'ADVANCE PREVIEW' :
                 (b['status'] ?? 'OPEN').toString().toUpperCase())])),
           ]),
-          _caption('MATERIALS'), _heading(const ['ITEM', 'QTY', 'AMOUNT (₹)'], const [4, 1, 2]),
-          if (data.lines.isEmpty) _row(const ['No chargeable material', '', ''], const [4, 1, 2]),
-          ...data.lines.map((line) => _row(line, const [4, 1, 2])),
-          _row(['Materials total', '', moneyLabel(data.rent.rentTotal)], const [4, 1, 2], highlight: true),
+          _caption('MATERIALS'), _heading(const ['ITEM', 'QTY', 'RATE', 'AMOUNT (₹)'], const [8, 4, 5, 7]),
+          if (data.lines.isEmpty) _row(const ['No chargeable material', '', '', ''], const [8, 4, 5, 7]),
+          ...data.lines.map((line) => _row(line, const [8, 4, 5, 7])),
+          _row(['Materials total', '', '', moneyLabel(data.rent.rentTotal)], const [8, 4, 5, 7], highlight: true),
           _caption('RENTAL CYCLE #${data.cycle['index']}'),
           _heading(const ['#', 'PERIOD', 'RENT', 'TRANSPORT', 'TOTAL'], const [1, 6, 3, 3, 3]),
           if (data.cycles.isEmpty) _row(const ['—', 'No cycles yet', '', '', ''], const [1, 6, 3, 3, 3]),
@@ -365,6 +365,12 @@ Future<Uint8List> buildInvoicePdf(InvoiceData data, Uint8List logo) async {
       pw.SizedBox(height: 4), ...lines.map((v) => pw.Text(clean([v]).first, style: const pw.TextStyle(fontSize: 10))),
     ])));
   doc.addPage(pw.MultiPage(pageFormat: PdfPageFormat.a4, margin: const pw.EdgeInsets.all(30),
+    footer:(ctx)=>pw.Container(margin:const pw.EdgeInsets.only(top:10),padding:const pw.EdgeInsets.only(top:6),
+      decoration:pw.BoxDecoration(border:pw.Border(top:pw.BorderSide(color:gold,width:.6))),
+      child:pw.Row(mainAxisAlignment:pw.MainAxisAlignment.spaceBetween,children:[
+        pw.Text("S.A Traders   /   #${data.number}   /   Cycle ${data.cycle['index']}",style:pw.TextStyle(fontSize:8,color:navy)),
+        pw.Text('Page ${ctx.pageNumber} of ${ctx.pagesCount}',style:const pw.TextStyle(fontSize:8))])),
+
     build: (context) => [
       pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
         pw.Container(width: 36, height: 36, alignment: pw.Alignment.center,
@@ -399,10 +405,10 @@ Future<Uint8List> buildInvoicePdf(InvoiceData data, Uint8List logo) async {
           'Status: ' + (data.isUpcoming ? 'ADVANCE PREVIEW' :
             (data.bill['status'] ?? 'OPEN').toString())]),
       ]),
-      title('MATERIALS'), heading(const ['ITEM', 'QTY', 'AMOUNT (Rs)'], const [4, 1, 2]),
-      if (data.lines.isEmpty) row(const ['No chargeable material', '', ''], const [4, 1, 2]),
-      ...data.lines.map((v) => row(v, const [4, 1, 2])),
-      row(['Materials total', '', pdfMoney(data.rent.rentTotal)], const [4, 1, 2], highlight: true),
+      title('MATERIALS'), heading(const ['ITEM', 'QTY', 'RATE', 'AMOUNT (Rs)'], const [8, 4, 5, 7]),
+      if (data.lines.isEmpty) row(const ['No chargeable material', '', '', ''], const [8, 4, 5, 7]),
+      ...data.lines.map((v) => row(v, const [8, 4, 5, 7])),
+      row(['Materials total', '', '', pdfMoney(data.rent.rentTotal)], const [8, 4, 5, 7], highlight: true),
       title('RENTAL CYCLE #${data.cycle['index']}'),
       heading(const ['#', 'PERIOD', 'RENT', 'TRANSPORT', 'TOTAL'], const [1, 6, 3, 3, 3]),
       if (data.cycles.isEmpty) row(const ['—', 'No cycles yet', '', '', ''], const [1, 6, 3, 3, 3]),
