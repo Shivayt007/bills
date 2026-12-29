@@ -41,7 +41,7 @@ class GlassCard extends StatelessWidget {
         color:AppPalette.of(context).surface,
         border: Border.all(color:AppPalette.of(context).border),
         boxShadow:dark?null:const [BoxShadow(color:Color(0x080D3447),blurRadius:10,offset:Offset(0,3))]),
-      child: child);
+      child:Material(type:MaterialType.transparency,child:child));
     final content = blur ? ClipRRect(borderRadius: shape,
       child: BackdropFilter(filter: ImageFilter.blur(sigmaX: 8,sigmaY: 8),child:surface)) : surface;
     if (onTap == null) return content;

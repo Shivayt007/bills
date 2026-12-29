@@ -37,6 +37,8 @@ void main() {
     final list=find.byKey(const PageStorageKey('bill-2504-summary'));
     await tester.drag(list,const Offset(0,-1100));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('View customer bills'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('View customer bills'));
     await tester.pumpAndSettle();
     expect(find.text('Current'),findsOneWidget);

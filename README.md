@@ -163,6 +163,7 @@ These are **proposed follow-ups, not shipped features or release promises**. Upd
 ## Documentation changelog
 
 ### 2.6.0 (36) · Mobile workspace and accounts
+- Handle missing stock maps and preserve tap feedback inside shared surfaces.
 
 - Slate and indigo light/dark surfaces, standard navigation and shared compact account rows. Home includes a Reports shortcut. Customers combines rentals, unconverted shop and column box bills by exact mobile digits. Missing numbers remain separate. The statement lists balances by type. Payments are dated where available with shareable allocation receipts, box totals, separate split receipts and a deposit register. Refunds remain part of settlement only.
 - Split receipt suggestions follow displayed order and cap each cycle and bill in paise. Review before saving. Return sheets can fill the selected bill or all matching open bills including wood. Review remaining quantities and excess payments before confirming.
