@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "675486786484",
+    "project_id": "sa-traders-test",
+    "storage_bucket": "sa-traders-test.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:675486786484:android:b5d93a7212d7236c6a48e1",
+        "android_client_info": {
+          "package_name": "com.satraders.billing.test"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBfVT_lYXFQ6GXBwD7w7llnPUrvcs5wyMA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
