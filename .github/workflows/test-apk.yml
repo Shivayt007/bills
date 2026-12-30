@@ -40,6 +40,11 @@ jobs:
       - name: Get packages
         run: flutter pub get
 
+      - name: Generate Android app resources
+        run: |
+          dart run flutter_launcher_icons
+          dart run flutter_native_splash:create
+
       - name: Format, analyze and test
         run: |
           dart format lib test
