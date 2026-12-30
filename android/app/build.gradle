@@ -33,6 +33,12 @@ android {
         }
     }
     buildTypes {
+        // Debug builds on the test-apk branch use the isolated Firebase project
+        // and can be installed beside the production release.
+        debug {
+            applicationIdSuffix '.test'
+            versionNameSuffix '-test'
+        }
         release {
             signingConfig signingConfigs.release
         }
