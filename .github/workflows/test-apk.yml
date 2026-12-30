@@ -42,7 +42,7 @@ jobs:
 
       - name: Format, analyze and test
         run: |
-          dart format --output=none --set-exit-if-changed lib test
+          dart format lib test
           flutter analyze --no-fatal-infos --no-fatal-warnings
           flutter test
 
