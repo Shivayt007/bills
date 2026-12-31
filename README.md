@@ -162,6 +162,8 @@ These are **proposed follow-ups, not shipped features or release promises**. Upd
 
 ## Documentation changelog
 
+- Consolidated customer contact details in the bill header. Separated dashboard, material and cycle expansion state from scroll offsets and added an empty activity message.
+
 - Production Flutter update: Materials expands physical movement totals (initial + additions − returns), separately from cycle quantities. Customer tabs are Bills, Materials, Ledger (including deposits), Receipts. Home adds rental attention, physical availability, daily activity and six-month collections. Added confirmed custom bill and slip deletion (permanent, does not reverse linked activity), visible Box delete with Undo, tinted headings and rate editor lifecycle fix. Payment suggestions queue locally for Paytm and Kotak with balance filtering and manual assignment. Notification setup follows first frame. No schema, rules or signing changes.
 
 ### 2.6.0 (36) · Mobile workspace and accounts

@@ -106,6 +106,7 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
               Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
                 Text("${b['name']??'Customer'}",maxLines:1,overflow:TextOverflow.ellipsis,style:Theme.of(context).textTheme.titleMedium),
                 if('${b['place']??''}'.isNotEmpty)Text('${b['place']}',maxLines:1,overflow:TextOverflow.ellipsis,style:Theme.of(context).textTheme.bodySmall),
+                if ('${b['mobile']??''}'.trim().isNotEmpty) Text('${b['mobile']}',style:Theme.of(context).textTheme.bodySmall),
               ])),
               Text(b['status']=='closed'?'Closed':'Open',style:TextStyle(color:b['status']=='closed'?p.muted:p.positive,fontWeight:FontWeight.bold)),
             ]))),
@@ -150,17 +151,6 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
                   style:TextStyle(color:pendingCycles.isEmpty?p.positive:p.warning)),
               ]),
               const SizedBox(height:12),
-              _designCard('Customer details',Icons.person_outline,[
-                _pair('Name','${b['name']??'—'}'),
-                _pair('Mobile','${b['mobile']??'—'}'),
-                _pair('Place','${b['place']??'—'}'),
-                Divider(color:p.border,height:24),
-                Wrap(spacing:24,runSpacing:8,children:[
-                  Text('Start  ${displayDate(b['start_date'])}',style:const TextStyle(fontWeight:FontWeight.w700)),
-                  Text('Cycle  ${b['cycle_days']??30} days',style:const TextStyle(fontWeight:FontWeight.w700)),
-                ]),
-              ]),
-              const SizedBox(height:14),
               _designCard('Customer account',Icons.people_outline,[
                 Text('${customerBills.length} open bills · ${_money(customerPending)} combined pending',
                   style:Theme.of(context).textTheme.titleMedium),
@@ -407,7 +397,7 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
  final color=m.kind=='Initial'?Colors.purple:m.kind=='Return'?Colors.orange:Colors.blue;
  lines.add(ListTile(contentPadding:EdgeInsets.zero,leading:Icon(Icons.circle,size:13,color:color),title:Text("${m.kind} ${m.qty>0?'+':''}${m.qty}${m.size.isEmpty?'':' × ${m.size} ft'}"),subtitle:Text(displayDate(m.date)),trailing:Text('$balance pcs')));
  }
- return ExpansionTile(tilePadding:EdgeInsets.zero,childrenPadding:const EdgeInsets.only(bottom:12),title:row(r.name,'${r.issued}','${r.returned}','${r.out}'),children:[
+ return ExpansionTile(key:PageStorageKey('$billNo-material-${s.key}'),tilePadding:EdgeInsets.zero,childrenPadding:const EdgeInsets.only(bottom:12),title:row(r.name,'${r.issued}','${r.returned}','${r.out}'),children:[
  const Text('Date & movement                 Running balance'),...lines,
  _pair('Initial', '$initial'),_pair('Additional','${r.issued-initial}'),_pair('Total delivered','${r.issued}'),_pair('Returned','${r.returned}'),
  for(final size in sizes.entries)if(size.key.isNotEmpty)_pair('${size.key} ft × ${size.value} pcs','${(double.tryParse(size.key)??0)*size.value} ft'),
@@ -427,7 +417,7 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
     final statusColor=view.pending<=0?p.positive:view.paid>0?p.warning:p.danger;
     return Container(padding:const EdgeInsets.symmetric(vertical:12),
       decoration:BoxDecoration(border:Border(bottom:BorderSide(color:p.border))),
-      child:ExpansionTile(tilePadding:EdgeInsets.zero,initiallyExpanded:view.pending>0,title:Wrap(spacing:8,runSpacing:5,crossAxisAlignment:WrapCrossAlignment.center,children:[
+      child:ExpansionTile(key:PageStorageKey("$billNo-cycle-${c['index']}-${c['start_date']}"),tilePadding:EdgeInsets.zero,initiallyExpanded:view.pending>0,title:Wrap(spacing:8,runSpacing:5,crossAxisAlignment:WrapCrossAlignment.center,children:[
           Text('Cycle #${view.index}',style:const TextStyle(fontWeight:FontWeight.w900)),
           Container(padding:const EdgeInsets.symmetric(horizontal:9,vertical:4),
             decoration:BoxDecoration(color:p.subtle,borderRadius:BorderRadius.circular(20)),

@@ -59,6 +59,15 @@ void main() {
             .writeAsBytes(bytes!.buffer.asUint8List());
           image.dispose();
         });
+        final activity = find.byKey(const PageStorageKey('dashboard-activity'));
+        await tester.drag(find.byKey(const PageStorageKey('dashboard-scroll')), const Offset(0,-600));
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(activity);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text("Today's activity (0)"));
+        await tester.pumpAndSettle();
+        expect(find.text('No activity today'), findsOneWidget);
+        expect(tester.takeException(), isNull);
       }
     });
   }

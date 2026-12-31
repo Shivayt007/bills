@@ -127,7 +127,7 @@ class HomeScreen extends ConsumerWidget {
           const SectionTitle('Attention required'),
           if(lateRows.isEmpty&&todayItems.isEmpty)const Text('No overdue or due-today rentals'),
           for(final r in [...lateRows,...todayItems].take(4))ListTile(contentPadding:EdgeInsets.zero,title:Text("${r['name']} · #${r['billNo']}"),subtitle:Text("Due ${r['date']}"),trailing:Text(moneyLabel(r['balance'])),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>BillDetailScreen(billNo:"${r['billNo']}")))),
-          ExpansionTile(title:const Text('Available stock'),children:[Consumer(builder:(_,ref,__)=>ref.watch(inventoryProvider).when(loading:()=>const LinearProgressIndicator(),error:(_,__)=>const Text('Stock unavailable'),data:(rows){
+          ExpansionTile(key:const PageStorageKey('dashboard-stock'),title:const Text('Available stock'),children:[Consumer(builder:(_,ref,__)=>ref.watch(inventoryProvider).when(loading:()=>const LinearProgressIndicator(),error:(_,__)=>const Text('Stock unavailable'),data:(rows){
             final stock={for(final r in rows)r['item']:r['stock_qty']};
             return Column(children:[for(final s in materialCatalog)Builder(builder:(_){
               final out=active.fold<int>(0,(v,b)=>v+physical(b,s));
@@ -135,8 +135,8 @@ class HomeScreen extends ConsumerWidget {
               return ListTile(title:Text(s.label),subtitle:Text('$out outside'),trailing:Text(total is num?'${total-out} available':'Stock unset'));
             })]);
           }))]),
-          ExpansionTile(title:Text("Today's activity (${activity.length})"),children:[for(final item in activity)ListTile(title:Text(item))]),
-          ExpansionTile(title:Text('This month · ${moneyLabel(months.values.last)}'),children:[for(final m in months.entries)ListTile(title:Text('${m.key}   ${moneyLabel(m.value)}'),subtitle:LinearProgressIndicator(value:(m.value/peak).clamp(0.0,1.0).toDouble()))]),
+          ExpansionTile(key:const PageStorageKey('dashboard-activity'),title:Text("Today's activity (${activity.length})"),children:[if(activity.isEmpty)const ListTile(title:Text('No activity today')),for(final item in activity)ListTile(title:Text(item))]),
+          ExpansionTile(key:const PageStorageKey('dashboard-month'),title:Text('This month · ${moneyLabel(months.values.last)}'),children:[for(final m in months.entries)ListTile(title:Text('${m.key}   ${moneyLabel(m.value)}'),subtitle:LinearProgressIndicator(value:(m.value/peak).clamp(0.0,1.0).toDouble()))]),
           Row(children:[Expanded(child:Text('Recent Bills',
             style:Theme.of(context).textTheme.titleLarge)),
             TextButton(onPressed:()=>onNavigate(1),child:const Text('View all'))]),

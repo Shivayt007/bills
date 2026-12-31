@@ -34,6 +34,8 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(app(const BillDetailScreen(billNo:'2504'),fetched:bill));
     await tester.pumpAndSettle();
+    expect(find.text('Customer details'),findsNothing);
+    expect(find.text('9361354349'),findsOneWidget);
     final list=find.byKey(const PageStorageKey('bill-2504-summary'));
     await tester.drag(list,const Offset(0,-1100));
     await tester.pumpAndSettle();
@@ -91,6 +93,7 @@ void main() {
         if (entry.key == 'Materials') {
           expect(find.text('Return items'), findsOneWidget);
           expect(find.text('Issued'), findsOneWidget);
+          expect(tester.widget<ExpansionTile>(find.widgetWithText(ExpansionTile,'Jackey').first).key,isA<PageStorageKey<String>>());
         }
         expect(tester.takeException(), isNull);
       }
