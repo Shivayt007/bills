@@ -123,7 +123,7 @@ class Ledger extends ConsumerWidget{
  subtitle:Text("${displayDate(p['payment_date'])} · ${p['method']??'Cash'}"),trailing:const Icon(Icons.share_outlined),
  onTap:()=>shareText(["S.A Traders · Payment receipt","${first['name']} · ${p['kind']} #${p['bill_no']}",
  "${displayDate(p['payment_date'])} · ${p['method']??'Cash'}","Received ${moneyLabel(p['amount'])}",if(p['cycle_index']!=null)"Cycle ${p['cycle_index']}",if(p['payment_id']!=null)"Ref ${p['payment_id']}"].join('\n'))),
- for(final b in bills.where((b)=>b['kind']=='Box'))ListTile(title:Text("${b['bill_no']} · ${moneyLabel(b['total_paid'])}"),subtitle:const Text('Box total including advance · no instalment dates'),onTap:()=>open(b))
+ for(final b in bills.where((b)=>b['kind']=='Box'))ListTile(title:Text("${b['bill_no']} · ${moneyLabel(b['total_paid'])}"),subtitle:const Text('Box total including advance · no instalment dates'),onTap:()=>open(b)),
  const SectionTitle('Deposits'),
  DetailLine('Rental deposits held',moneyLabel(held)),
  const Text('Refundable deposits stay separate from rent. Record a refund at final settlement.'),
