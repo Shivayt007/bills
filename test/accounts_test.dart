@@ -70,9 +70,9 @@ void main() {
  await snap('customers');
  await tap('Kumar');
  await snap('account');
- await tap('Deposits');
+ await tap('Ledger');
  expect(find.text('Rental deposits held'),findsOneWidget);
- await tap('Payments');
+ expect(find.text('Deposits'),findsOneWidget);
  expect(find.text('No payments yet'),findsOneWidget);
  await show(const CustomBillScreen());
  await snap('shop');
