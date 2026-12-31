@@ -6,6 +6,23 @@ import '../lib/core/theme/app_theme.dart';
 import '../lib/features/billing/presentation/bill_form_screen.dart';
 
 void main(){
+  testWidgets('Rate edits survive dialog teardown and cancel', (tester) async {
+    await tester.pumpWidget(ProviderScope(child:MaterialApp(theme:buildTheme(Brightness.dark),
+      home:const BillFormScreen(initialBill:{'name':'Example','bill_no':'12','cycle_days':30}))));
+    await tester.tap(find.text('Continue to materials'));
+    await tester.pumpAndSettle();
+    for (final action in ['Save rate','Cancel']) {
+      final edit = find.byKey(const ValueKey('edit-rate-jackey'));
+      await tester.ensureVisible(edit);
+      await tester.tap(edit);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.descendant(of:find.byType(AlertDialog),matching:find.byType(EditableText)),action=='Cancel'?'90':'77.5');
+      await tester.tap(find.text(action));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(),isNull);
+      expect(find.text('₹77.5 per cycle'),findsOneWidget);
+    }
+  });
   test('Incomplete amounts and partial expressions cannot be saved',(){
     expect(validWoodEntry('6*7+7*5'),isTrue);
     expect(validWoodEntry('6×7+7x5'),isTrue);

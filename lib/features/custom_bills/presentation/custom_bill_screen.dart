@@ -41,6 +41,11 @@ class _CustomList extends ConsumerState<CustomBillScreen>{
  final total=customBillTotal(b),paid=paidOn(b),due=(total-paid).clamp(0,double.infinity);
  final rent=calculateRent(billQuantities(b),parseBillWood(b),b);
  return Scaffold(appBar:AppBar(title:FittedBox(fit:BoxFit.scaleDown,child:Text("Custom bill #${b['bill_no']}")),actions:[
+ DeleteRecordButton("custom bill #${b['bill_no']}",()async{
+ final route=ModalRoute.of(context);
+ await ref.read(billingRepositoryProvider).delete('customBills',"${b['bill_no']}");
+ if(context.mounted&&route?.isCurrent==true)Navigator.pop(context);
+ }),
  TextButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>CustomInvoice(bill:b,paid:paid))),child:const Text('Invoice'))]),
  bottomNavigationBar:due<=0?null:SafeArea(child:Padding(padding:const EdgeInsets.all(16),child:FilledButton.icon(onPressed:()=>_payment(context,ref,b),icon:const Icon(Icons.payments_outlined),label:const Text('Receive payment')))),
  body:ListView(padding:const EdgeInsets.all(16),children:[

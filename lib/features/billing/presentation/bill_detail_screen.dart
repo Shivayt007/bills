@@ -1,3 +1,4 @@
+import '../domain/movements.dart';
 import '../../../core/theme/glass_design.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -270,10 +271,10 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
     final p=AppPalette.of(context);
     return Card(child:Padding(padding:const EdgeInsets.all(18),
       child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-        Row(children:[Container(padding:const EdgeInsets.all(9),
+        Container(padding:const EdgeInsets.all(6),decoration:BoxDecoration(color:sectionTint(title),borderRadius:BorderRadius.circular(12)),child:Row(children:[Container(padding:const EdgeInsets.all(9),
           decoration:BoxDecoration(color:p.subtle,borderRadius:BorderRadius.circular(12)),
           child:Icon(icon,color:p.accent)),const SizedBox(width:12),
-          Expanded(child:Text(title,style:Theme.of(context).textTheme.titleLarge))]),
+          Expanded(child:Text(title,style:Theme.of(context).textTheme.titleLarge))])),
         const SizedBox(height:14),...children,
       ])));
   }
@@ -371,8 +372,8 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
       final current=wood?Map<String,int>.from(b['balance_wood'][spec.key]):<String,int>{};
       final issued=(wood?pieces(parseWoodSizes(b[spec.key])):initial[spec.key]!)+count('additional_history');
       rows.add((name:spec.label,issued:issued,returned:count('return_history'),
-        out:wood?pieces(current):b['balance_qty'][spec.key] as int,
-        detail:current.isEmpty?'':woodToText(current)));
+        out:physical(b,spec),
+        detail:current.isEmpty?'':'Rental sizes: ${woodToText(current)}'));
     }
     final active=rows.where((r)=>r.issued!=0||r.returned!=0).toList();
     final unused=rows.where((r)=>r.issued==0&&r.returned==0);
@@ -392,7 +393,28 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
         footer:Text('${rows.where((r)=>r.out>0).length} material types',style:const TextStyle(color:Colors.white))),
       const SizedBox(height:10),
       row('Material','Issued','Returned','Out'),
-      for(final r in active)row(r.name,'${r.issued}','${r.returned}','${r.out}',detail:r.detail),
+      for(final r in active)Builder(builder:(ctx){
+ final s=[...materialCatalog,...woodCatalog].firstWhere((s)=>s.label==r.name);
+ final events=movements(b,s);
+ int balance=0;
+ final initial=events.where((m)=>m.kind=='Initial').fold<int>(0,(v,m)=>v+m.qty);
+ final billed=woodCatalog.contains(s)?pieces(b['balance_wood'][s.key]):b['balance_qty'][s.key];
+ final sizes=<String,int>{};
+ final lines=<Widget>[];
+ for(final m in events){
+ balance+=m.qty;
+ sizes[m.size]=(sizes[m.size]??0)+m.qty;
+ final color=m.kind=='Initial'?Colors.purple:m.kind=='Return'?Colors.orange:Colors.blue;
+ lines.add(ListTile(contentPadding:EdgeInsets.zero,leading:Icon(Icons.circle,size:13,color:color),title:Text("${m.kind} ${m.qty>0?'+':''}${m.qty}${m.size.isEmpty?'':' × ${m.size} ft'}"),subtitle:Text(displayDate(m.date)),trailing:Text('$balance pcs')));
+ }
+ return ExpansionTile(tilePadding:EdgeInsets.zero,childrenPadding:const EdgeInsets.only(bottom:12),title:row(r.name,'${r.issued}','${r.returned}','${r.out}'),children:[
+ const Text('Date & movement                 Running balance'),...lines,
+ _pair('Initial', '$initial'),_pair('Additional','${r.issued-initial}'),_pair('Total delivered','${r.issued}'),_pair('Returned','${r.returned}'),
+ for(final size in sizes.entries)if(size.key.isNotEmpty)_pair('${size.key} ft × ${size.value} pcs','${(double.tryParse(size.key)??0)*size.value} ft'),
+ ListTile(leading:const Icon(Icons.inventory_2,color:Colors.green),title:const Text('With customer'),trailing:Text('$balance pcs')),
+ if(billed!=balance)_pair('Current rental quantity','$billed pcs'),
+ ]);
+ }),
       if(unused.isNotEmpty)ExpansionTile(key:PageStorageKey('$billNo-unused'),tilePadding:EdgeInsets.zero,title:Text('Show ${unused.length} unused materials'),
         children:[for(final r in unused)row(r.name,'0','0','0')]),
       ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.share_outlined),
@@ -405,14 +427,13 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
     final statusColor=view.pending<=0?p.positive:view.paid>0?p.warning:p.danger;
     return Container(padding:const EdgeInsets.symmetric(vertical:12),
       decoration:BoxDecoration(border:Border(bottom:BorderSide(color:p.border))),
-      child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-        Wrap(spacing:8,runSpacing:5,crossAxisAlignment:WrapCrossAlignment.center,children:[
+      child:ExpansionTile(tilePadding:EdgeInsets.zero,initiallyExpanded:view.pending>0,title:Wrap(spacing:8,runSpacing:5,crossAxisAlignment:WrapCrossAlignment.center,children:[
           Text('Cycle #${view.index}',style:const TextStyle(fontWeight:FontWeight.w900)),
           Container(padding:const EdgeInsets.symmetric(horizontal:9,vertical:4),
             decoration:BoxDecoration(color:p.subtle,borderRadius:BorderRadius.circular(20)),
             child:Text(view.status,style:TextStyle(color:statusColor,
               fontWeight:FontWeight.w800,fontSize:12))),
-        ]),
+         ]),children:[
         const SizedBox(height:5),
         Text('${displayDate(c['start_date'])} – ${displayDate(c['end_date'])}',
           style:Theme.of(context).textTheme.bodySmall),

@@ -73,14 +73,14 @@ class _ListState extends ConsumerState<ColumnBoxBillsListScreen> {
                         const SizedBox(height:4),Text(bill.customerName),
                         Text('${bill.phone} · ${DateFormat('dd MMM yyyy').format(DateTime.parse(bill.createdAt).toLocal())}',
                           style:Theme.of(context).textTheme.bodySmall),
-                      ])),const SizedBox(width:8),Column(
+                      ])),IconButton(tooltip:'Delete Column Box bill',onPressed:()=>_delete(bill),icon:const Icon(Icons.delete_outline)),Flexible(child:Column(
                         crossAxisAlignment:CrossAxisAlignment.end,children:[
                           Text(boxCurrency(bill.grandTotal),style:const TextStyle(fontWeight:FontWeight.w900)),
                           const SizedBox(height:4),Text(bill.status.toUpperCase(),
                             style:TextStyle(fontSize:11,fontWeight:FontWeight.w800,
                               color:bill.status=='paid'?AppPalette.of(context).positive:
                                 AppPalette.of(context).danger)),
-                        ])])));
+                        ]))])));
               });
           }))]),
       floatingActionButton:FloatingActionButton.extended(

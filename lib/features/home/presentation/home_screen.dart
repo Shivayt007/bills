@@ -1,3 +1,5 @@
+import '../../billing/domain/movements.dart';
+import '../../../core/constants.dart';
 import '../../reports/presentation/reports_screen.dart';
 import '../../billing/presentation/bill_form_screen.dart';
 import 'package:flutter/material.dart';
@@ -33,8 +35,24 @@ class HomeScreen extends ConsumerWidget {
       'start':b['start_date']??'','paid':b['total_paid'],
       'cycles':b['cycles'],
     }).toList();
-    final todayItems=reminderCategories(reminderRows,
-      DateTime.utc(today.year,today.month,today.day))['today']??[];
+    final categories=reminderCategories(reminderRows,
+      DateTime.utc(today.year,today.month,today.day));
+    final todayItems=categories['today']??[];
+    final lateRows=(categories['pending']??[]).where((r)=>"${r['date']}".compareTo(dateKey(today))<0).toList()..sort((a,b)=>"${a['date']}".compareTo("${b['date']}"));
+    final months=<String,double>{for(int i=5;i>=0;i--)dateKey(DateTime.utc(today.year,today.month-i)).substring(0,7):0};
+    final activity=<String>[];
+    for(final b in bills){
+      void add(String what)=>activity.add("#${b['bill_no']} · ${b['name']} · $what");
+      if(b['start_date']==dateKey(today))add('Initial delivery');
+      for(final key in ['payments','additional_history','return_history']){
+        for(final r in (b[key] as List? ?? const []).whereType<Map>()){
+          final date="${r['payment_date']??r['date']}";
+          if(key=='payments'&&date.length>=7&&months.containsKey(date.substring(0,7)))months[date.substring(0,7)]=months[date.substring(0,7)]!+((r['amount'] as num?)??0).toDouble();
+          if(date==dateKey(today))add(key=='payments'?'Received ${moneyLabel(r['amount'])}':key=='return_history'?'Return':'Additional delivery');
+        }
+      }
+    }
+    final peak=months.values.fold<double>(1,(a,b)=>a>b?a:b);
     final dueToday=todayItems.fold<double>(0,(v,row)=>v+((row['balance'] as num?)?.toDouble()??0));
     final dueNumbers=todayItems.map((item)=>'${item['billNo']}').toSet();
     final collected=bills.expand((b)=>(b['payments'] as List? ?? const []).cast<Map>())
@@ -106,6 +124,19 @@ class HomeScreen extends ConsumerWidget {
             Wrap(spacing:12,children:[Text('${active.length} active bills'),Text('Received ${moneyLabel(paid)}')])
           ])),
           const SizedBox(height:12),
+          const SectionTitle('Attention required'),
+          if(lateRows.isEmpty&&todayItems.isEmpty)const Text('No overdue or due-today rentals'),
+          for(final r in [...lateRows,...todayItems].take(4))ListTile(contentPadding:EdgeInsets.zero,title:Text("${r['name']} · #${r['billNo']}"),subtitle:Text("Due ${r['date']}"),trailing:Text(moneyLabel(r['balance'])),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>BillDetailScreen(billNo:"${r['billNo']}")))),
+          ExpansionTile(title:const Text('Available stock'),children:[Consumer(builder:(_,ref,__)=>ref.watch(inventoryProvider).when(loading:()=>const LinearProgressIndicator(),error:(_,__)=>const Text('Stock unavailable'),data:(rows){
+            final stock={for(final r in rows)r['item']:r['stock_qty']};
+            return Column(children:[for(final s in materialCatalog)Builder(builder:(_){
+              final out=active.fold<int>(0,(v,b)=>v+physical(b,s));
+              final total=stock[s.key];
+              return ListTile(title:Text(s.label),subtitle:Text('$out outside'),trailing:Text(total is num?'${total-out} available':'Stock unset'));
+            })]);
+          }))]),
+          ExpansionTile(title:Text("Today's activity (${activity.length})"),children:[for(final item in activity)ListTile(title:Text(item))]),
+          ExpansionTile(title:Text('This month · ${moneyLabel(months.values.last)}'),children:[for(final m in months.entries)ListTile(title:Text('${m.key}   ${moneyLabel(m.value)}'),subtitle:LinearProgressIndicator(value:(m.value/peak).clamp(0.0,1.0).toDouble()))]),
           Row(children:[Expanded(child:Text('Recent Bills',
             style:Theme.of(context).textTheme.titleLarge)),
             TextButton(onPressed:()=>onNavigate(1),child:const Text('View all'))]),

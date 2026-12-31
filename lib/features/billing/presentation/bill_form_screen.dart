@@ -143,18 +143,17 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
   }
 
   Future<void> _editRate(MaterialSpec spec) async {
-    final controller = TextEditingController(text: c[spec.rateField]!.text);
+    var draft = c[spec.rateField]!.text;
     final value = await showDialog<String>(context: context,builder: (dialog) =>
       AlertDialog(title: Text('${spec.label} rate'),
-        content: TextField(controller: controller,autofocus: true,
+        content: TextFormField(initialValue: draft, onChanged: (v) => draft = v, autofocus: true,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           decoration: InputDecoration(labelText: spec.key.startsWith('wood') || spec.key == 'runner'
             ? 'Rate per foot (₹)' : 'Rate per cycle (₹)')),
         actions: [TextButton(onPressed: () => Navigator.pop(dialog),
           child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(dialog,controller.text.trim()),
+          FilledButton(onPressed: () => Navigator.pop(dialog,draft.trim()),
             child: const Text('Save rate'))]));
-    controller.dispose();
     if (!mounted || value == null) return;
     final parsed = double.tryParse(value);
     if (parsed == null || !parsed.isFinite || parsed < 0) {
@@ -209,6 +208,7 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
       Text(spec.label,maxLines:1,overflow:TextOverflow.ellipsis,
         style: Theme.of(context).textTheme.titleMedium),
       InkWell(onTap: () => _editRate(spec),
+        key: ValueKey('edit-rate-${spec.key}'),
         borderRadius: BorderRadius.circular(8),
         child: Padding(padding: const EdgeInsets.symmetric(vertical: 5),
           child: Row(mainAxisSize: MainAxisSize.min,children: [
