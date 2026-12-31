@@ -1,3 +1,5 @@
+import 'package:url_launcher/url_launcher.dart';
+import '../../billing/domain/bill_detail_view.dart';
 import '../../billing/domain/movements.dart';
 import '../../../core/constants.dart';
 import '../../reports/presentation/reports_screen.dart';
@@ -30,15 +32,13 @@ class HomeScreen extends ConsumerWidget {
 
     final unpaid=active.where((b)=>b['pending']>0).toList()
       ..sort((a,b)=>(b['pending'] as num).compareTo(a['pending'] as num));
-    final reminderRows=active.map((b)=><String,dynamic>{
-      'billNo':'${b['bill_no']}','name':b['name']??'Customer',
-      'start':b['start_date']??'','paid':b['total_paid'],
-      'cycles':b['cycles'],
-    }).toList();
-    final categories=reminderCategories(reminderRows,
-      DateTime.utc(today.year,today.month,today.day));
-    final todayItems=categories['today']??[];
-    final lateRows=(categories['pending']??[]).where((r)=>"${r['date']}".compareTo(dateKey(today))<0).toList()..sort((a,b)=>"${a['date']}".compareTo("${b['date']}"));
+    final book=active.map((b)=>CollectionEntry(b,today)).toList();
+    final outside=book.fold<int>(0,(v,r)=>v+r.outside);
+    final reminders=[for(final r in book)if(r.amount>0 && r.dueDate.isNotEmpty)
+      {'billNo':r.id,'name':r.bill['name']??'Customer','date':r.dueDate,'balance':r.amount}];
+    final todayItems=reminders.where((r)=>r['date']==dateKey(today)).toList();
+
+    final lateRows=reminders.where((r)=>"${r['date']}".compareTo(dateKey(today))<0).toList()..sort((a,b)=>"${a['date']}".compareTo("${b['date']}"));
     final months=<String,double>{for(int i=5;i>=0;i--)dateKey(DateTime.utc(today.year,today.month-i)).substring(0,7):0};
     final activity=<String>[];
     for(final b in bills){
@@ -72,17 +72,9 @@ class HomeScreen extends ConsumerWidget {
         builder:(_)=>BillDetailScreen(billNo:id,initialTab:2,initialReturn:back)));
     }
     final p=AppPalette.of(context);
-    void collections()=>showModalBottomSheet<void>(context:context,showDragHandle:true,
-      builder:(sheet)=>SafeArea(child:ListView.builder(itemCount:unpaid.length+1,itemBuilder:(_,index){
-        if(index==0)return ListTile(title:const Text('Pending collections'),subtitle:Text('${unpaid.length} open balances · ${moneyLabel(pending)}'));
-        final bill=unpaid[index-1];
-        return ListTile(title:Text("${bill['name']} · #${bill['bill_no']}"),
-          subtitle:Text(moneyLabel(bill['pending']),style:TextStyle(color:p.danger,fontWeight:FontWeight.bold)),
-          trailing:const Icon(Icons.chevron_right),onTap:(){
-            Navigator.pop(sheet);
-            Navigator.push(context,MaterialPageRoute(builder:(_)=>BillDetailScreen(billNo:"${bill['bill_no']}",initialTab:3)));
-          });
-      })));
+    void showCentre(String filter)=>Navigator.push(context,MaterialPageRoute(builder:(_)=>CollectionCentre(filter:filter)));
+    void collections()=>showCentre('Pending');
+
     void openAlerts()=>Navigator.push(context,
       MaterialPageRoute(builder:(_)=>const NotificationsScreen()));
     return GlassBackdrop(child:Scaffold(backgroundColor:Colors.transparent,
@@ -117,12 +109,20 @@ class HomeScreen extends ConsumerWidget {
             _action(context,'Return',Icons.undo_rounded,()=>movement(true)),
           ]),
           const SizedBox(height:18),
-          GlassCard(onTap:openAlerts,padding:const EdgeInsets.all(16),child:Column(children:[
-            Row(children:[const Expanded(child:Text('Due today')),Flexible(child:FittedBox(fit:BoxFit.scaleDown,
-              child:Text(moneyLabel(dueToday),style:TextStyle(color:p.warning,fontWeight:FontWeight.bold))))]),
-            const Divider(height:22),
-            Wrap(spacing:12,children:[Text('${active.length} active bills'),Text('Received ${moneyLabel(paid)}')])
+          GlassCard(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+            TextButton.icon(onPressed:collections,icon:const Icon(Icons.account_balance_wallet_outlined),label:const Text('Collection Centre  ›')),
+            Wrap(spacing:6,children:[
+              for(final item in [
+                ('Due today','${todayItems.length} due today · ${moneyLabel(dueToday)}',p.warning),
+                ('Overdue','${lateRows.length} overdue',p.danger),
+                ('Renewals','${book.where((r)=>r.renewal.isNotEmpty).length} renewals in 7 days',p.accent),
+                ('All bills','${active.length} active bills',p.ink),
+                ('Materials','$outside pcs outside',p.positive),
+              ])ActionChip(label:Text(item.$2,style:TextStyle(color:item.$3)),onPressed:()=>showCentre(item.$1)),
+            ]),
+            Text('Received ${moneyLabel(paid)}'),
           ])),
+
           const SizedBox(height:12),
           const SectionTitle('Attention required'),
           if(lateRows.isEmpty&&todayItems.isEmpty)const Text('No overdue or due-today rentals'),
@@ -201,5 +201,111 @@ class _BillTile extends StatelessWidget {
           ]),
           const SizedBox(width:5),Icon(Icons.chevron_right,color:p.muted,size:18),
         ])));
+  }
+}
+
+// Display-only projections. Keep ledger balances authoritative.
+int piecesOutside(Map<String,dynamic> b) =>
+    [...materialCatalog,...woodCatalog].fold<int>(0,(n,s)=>n+physical(b,s));
+
+class CollectionEntry {
+  CollectionEntry(this.bill, DateTime today) {
+    final cycles = billCycleOverview(bill);
+    final start = cycles.pendingCycles.firstOrNull?.cycle['start_date'] ?? bill['start_date'];
+    final day = DateTime.utc(today.year,today.month,today.day);
+    final due = parseBillingDate(start);
+    if (due != null && amount > 0) {
+      age = day.difference(DateTime.utc(due.year,due.month,due.day)).inDays;
+      dueDate = dateKey(due);
+    }
+    final end = parseBillingDate(cycles.cycles.lastOrNull?.cycle['end_date']);
+    if(end != null && bill['settlement']==null){
+      final next = DateTime.utc(end.year,end.month,end.day+1);
+      if(next.isAfter(day) && next.difference(day).inDays<=7 && outside>0){
+        renewal=dateKey(next);
+      }
+    }
+  }
+  final Map<String,dynamic> bill;
+  late final int outside=piecesOutside(bill);
+  int? age;
+  String dueDate='', renewal='';
+  double get amount => (bill['pending'] as num).toDouble();
+  String get id => "${bill['bill_no']}";
+  String get phone => "${bill['mobile']??''}".replaceAll(RegExp(r'\D'),'');
+  String get status => amount<=0?'Paid':age==null?'Pending':age==0?'Due today':
+      age!<0?'Upcoming':age!>7?'8+ days':'1–7 days';
+  bool matches(String filter) => switch(filter){
+    'All bills'=>true,
+    'Pending'=>amount>0,
+    'Overdue'=>(age??0)>0,
+    'Renewals'=>renewal.isNotEmpty,
+    'Materials'=>outside>0,
+    _=>filter==status,
+  };
+}
+
+class CollectionCentre extends ConsumerStatefulWidget {
+  const CollectionCentre({super.key,this.filter='Pending'});
+  final String filter;
+  @override ConsumerState<CollectionCentre> createState()=>_CentreState();
+}
+
+class _CentreState extends ConsumerState<CollectionCentre> {
+  late String filter=widget.filter;
+  String query='';
+  Future<void> contact(CollectionEntry r,bool message) async {
+    final phone=r.phone.length==10?'91${r.phone}':r.phone;
+    final note="Hello ${r.bill['name']}, S.A Traders rental bill #${r.id} (${r.bill['place']??''}) has a pending balance of ${moneyLabel(r.amount)}. Please share payment details if already paid. Thank you.";
+    final uri=message?Uri.https('wa.me','/$phone',{'text':note}):Uri(scheme:'tel',path:'+$phone');
+    try {
+      if(await launchUrl(uri,mode:LaunchMode.externalApplication))return;
+    } catch (_) {}
+    if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Could not open contact app')));
+  }
+
+  @override Widget build(BuildContext context){
+    final today=shopDay();
+    final entries=ref.watch(hydratedBillsProvider).where((b)=>b['status']!='closed')
+        .map((b)=>CollectionEntry(b,today)).where((r)=>r.matches(filter) &&
+        "${r.bill['name']} ${r.bill['place']} #${r.id} ${r.phone}".toLowerCase().contains(query)).toList()
+        ..sort((a,b)=>filter=='Renewals'?a.renewal.compareTo(b.renewal):
+            (b.age??-9999).compareTo(a.age??-9999));
+    final total=entries.fold<double>(0,(v,e)=>v+e.amount);
+    final p=AppPalette.of(context);
+    return Scaffold(appBar:AppBar(title:const Text('Collection Centre')),body:SafeArea(
+      child:ListView.builder(padding:const EdgeInsets.all(14),itemCount:entries.length+2,
+        itemBuilder:(context,index){
+          if(index==0)return Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            TextField(decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'Customer, site, phone or bill'),
+              onChanged:(v)=>setState(()=>query=v.trim().toLowerCase())),
+            const SizedBox(height:10),
+            Wrap(spacing:6,children:[for(final label in ['Pending','Due today','Overdue','1–7 days','8+ days','Renewals','Paid','Materials','All bills'])
+              ChoiceChip(label:Text(label),selected:filter==label,onSelected:(_)=>setState(()=>filter=label))]),
+            const Divider(),
+            Text('${entries.length} open bills · ${moneyLabel(total)} pending',style:Theme.of(context).textTheme.titleMedium),
+            if(filter=='Renewals')const Text('Next 7 days · projected cycle starts, excluding future charges'),
+          ]);
+          if(index>entries.length)return entries.isEmpty?const ListTile(title:Text('No matching bills')):const SizedBox.shrink();
+          final r=entries[index-1];
+          void open(int tab)=>Navigator.push(context,MaterialPageRoute(builder:(_)=>BillDetailScreen(billNo:r.id,initialTab:tab)));
+          final color=r.amount<=0?p.positive:(r.age??0)>7?p.danger:(r.age??0)>0?Colors.deepOrange:r.age==0?p.warning:p.accent;
+          return Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            Text("${r.bill['name']} · #${r.id}",style:Theme.of(context).textTheme.titleMedium),
+            Text("${r.bill['place']??''}  ${r.bill['mobile']??''}"),
+            Text("${moneyLabel(r.amount)} · ${(r.age??0)>0?'${r.age} days overdue':r.status}",style:TextStyle(color:color,fontWeight:FontWeight.bold)),
+            if(r.dueDate.isNotEmpty)Text('Oldest unpaid cycle · ${r.dueDate}'),
+            if(r.renewal.isNotEmpty)Text('Next cycle · ${r.renewal}',style:TextStyle(color:p.accent)),
+            Wrap(spacing:6,children:[
+              TextButton(onPressed:()=>open(0),child:const Text('View bill')),
+              TextButton(onPressed:()=>open(2),child:Text('${r.outside} pcs out')),
+              if(r.amount>0)FilledButton(onPressed:()=>open(3),child:const Text('Receive payment')),
+              if(r.phone.length>=10)...[
+                IconButton(tooltip:'Call',onPressed:()=>contact(r,false),icon:const Icon(Icons.call_outlined)),
+                if(r.amount>0)TextButton(onPressed:()=>contact(r,true),child:const Text('WhatsApp')),
+              ],
+            ]),
+          ])));
+        })));
   }
 }

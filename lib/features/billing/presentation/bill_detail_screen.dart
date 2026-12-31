@@ -354,14 +354,14 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
     final p=AppPalette.of(context);
     final initial=billQuantities(b);
     int pieces(Map? sizes)=>(sizes??{}).values.fold<int>(0,(n,v)=>n+(int.tryParse('$v')??0));
-    final rows=<({String name,int issued,int returned,int out,String detail})>[];
+    final rows=<({String name,int first,int issued,int returned,int out,String detail})>[];
     for(final spec in [...materialCatalog,...woodCatalog]){
       final wood=woodCatalog.contains(spec);
       int count(String field)=>historyRows(b[field]).fold<int>(0,(n,h)=>n+(wood?
         pieces(h['wood']?[spec.key]):int.tryParse("${h['items']?[spec.key]}")??0));
       final current=wood?Map<String,int>.from(b['balance_wood'][spec.key]):<String,int>{};
       final issued=(wood?pieces(parseWoodSizes(b[spec.key])):initial[spec.key]!)+count('additional_history');
-      rows.add((name:spec.label,issued:issued,returned:count('return_history'),
+      rows.add((name:spec.label,first:issued-count('additional_history'),issued:issued,returned:count('return_history'),
         out:physical(b,spec),
         detail:current.isEmpty?'':'Rental sizes: ${woodToText(current)}'));
     }
@@ -378,6 +378,10 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
         ]),
         if(detail.isNotEmpty)Text(detail,style:Theme.of(context).textTheme.bodySmall)
       ]));
+    Widget counts(int first,int extra,int back,int left)=>Wrap(spacing:12,runSpacing:6,children:[
+      for(final item in [('First',first,p.accent),('Added',extra,Colors.deepPurpleAccent),('Returned',back,p.positive),('Out',left,p.warning)])
+        Text('${item.$1} ${item.$2}',style:TextStyle(color:item.$3,fontWeight:FontWeight.bold)),
+    ]);
     return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       MidnightBalance(label:'With customer',amount:'${rows.fold<int>(0,(sum,r)=>sum+r.out)} pcs',
         footer:Text('${rows.where((r)=>r.out>0).length} material types',style:const TextStyle(color:Colors.white))),
@@ -397,7 +401,7 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
  final color=m.kind=='Initial'?Colors.purple:m.kind=='Return'?Colors.orange:Colors.blue;
  lines.add(ListTile(contentPadding:EdgeInsets.zero,leading:Icon(Icons.circle,size:13,color:color),title:Text("${m.kind} ${m.qty>0?'+':''}${m.qty}${m.size.isEmpty?'':' × ${m.size} ft'}"),subtitle:Text(displayDate(m.date)),trailing:Text('$balance pcs')));
  }
- return ExpansionTile(key:PageStorageKey('$billNo-material-${s.key}'),tilePadding:EdgeInsets.zero,childrenPadding:const EdgeInsets.only(bottom:12),title:row(r.name,'${r.issued}','${r.returned}','${r.out}'),children:[
+ return ExpansionTile(key:PageStorageKey('$billNo-material-${s.key}'),tilePadding:EdgeInsets.zero,childrenPadding:const EdgeInsets.only(bottom:12),title:row(r.name,'${r.issued}','${r.returned}','${r.out}'),subtitle:counts(r.first,r.issued-r.first,r.returned,r.out),children:[
  const Text('Date & movement                 Running balance'),...lines,
  _pair('Initial', '$initial'),_pair('Additional','${r.issued-initial}'),_pair('Total delivered','${r.issued}'),_pair('Returned','${r.returned}'),
  for(final size in sizes.entries)if(size.key.isNotEmpty)_pair('${size.key} ft × ${size.value} pcs','${(double.tryParse(size.key)??0)*size.value} ft'),
@@ -405,6 +409,12 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
  if(billed!=balance)_pair('Current rental quantity','$billed pcs'),
  ]);
  }),
+      if(active.isEmpty)const Text('No materials issued'),
+      if(active.isNotEmpty)GlassCard(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Text('Total · ${active.fold<int>(0,(v,r)=>v+r.issued)} issued',style:Theme.of(context).textTheme.titleMedium),
+        counts(active.fold<int>(0,(v,r)=>v+r.first),active.fold<int>(0,(v,r)=>v+r.issued-r.first),
+          active.fold<int>(0,(v,r)=>v+r.returned),active.fold<int>(0,(v,r)=>v+r.out)),
+      ])),
       if(unused.isNotEmpty)ExpansionTile(key:PageStorageKey('$billNo-unused'),tilePadding:EdgeInsets.zero,title:Text('Show ${unused.length} unused materials'),
         children:[for(final r in unused)row(r.name,'0','0','0')]),
       ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.share_outlined),

@@ -8,7 +8,7 @@ This README is the project handoff and a platform-neutral behavior specification
 
 | Area | Current behavior | Source |
 | --- | --- | --- |
-| Home | Active rental outstanding, received, due today, recent bills and direct bill navigation | `lib/features/home/` |
+| Home | Collection Centre, oldest unpaid cycle, projected seven-day renewals, physical pieces out, outstanding and recent bills | `lib/features/home/` |
 | Bills | Search and status filters; create rental, custom shop or Column Box bill | `lib/features/billing/presentation/bills_screen.dart`, `home_shell.dart` |
 | Rental form | Editable bill number, customer/site, start date, cycle length, material quantities/rates, wood sizes/per-foot rates, transport/handling, refundable advance, review before save | `lib/features/billing/presentation/bill_form_screen.dart` |
 | Bill details | Fixed Summary, Cycles, Materials and Payments tabs with a persistent Invoice shortcut. Total due/paid/pending with oldest unpaid cycle, pending periods with dates and remaining amounts, per-cycle Paid/Partly paid/Pending status and preselected payment/invoice actions, customer-wide open-bill summary, material activity timeline, quick actions and password-protected edit/close/delete menu | `lib/features/billing/presentation/bill_detail_screen.dart`, `domain/bill_detail_view.dart` |
@@ -161,6 +161,9 @@ These are **proposed follow-ups, not shipped features or release promises**. Upd
 **Default documentation rule:** Every future project update must update this README in the same commit/PR: shipped feature status, affected screens, Firestore fields, calculations, tests, setup/build and roadmap. For maintenance-only work add a changelog entry explaining the change. `AGENTS.md` makes this the default for coding agents. This is a living specification, not an automatic reflection of uncommitted code.
 
 ## Documentation changelog
+
+- Home → Collection Centre searches open rental bills by name, number, site or phone. Age uses the oldest unpaid cycle start in shop time. Filter today, 1–7 days, 8+ days, paid or projected next starts within seven days with material outside. Call or review a WhatsApp draft manually, open payments or inspect holdings. Existing scheduled notifications are unchanged.
+- Materials shows colour-labelled initial, additional, returned and outstanding pieces per item and in total. No changes to stored fields, rent, payment allocation, setup or signing.
 
 - Consolidated customer contact details in the bill header. Separated dashboard, material and cycle expansion state from scroll offsets and added an empty activity message.
 

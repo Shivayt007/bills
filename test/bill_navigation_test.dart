@@ -93,6 +93,8 @@ void main() {
         if (entry.key == 'Materials') {
           expect(find.text('Return items'), findsOneWidget);
           expect(find.text('Issued'), findsOneWidget);
+          expect(find.text('First 100'),findsWidgets);
+          expect(find.text('Total · 300 issued'),findsOneWidget);
           expect(tester.widget<ExpansionTile>(find.widgetWithText(ExpansionTile,'Jackey').first).key,isA<PageStorageKey<String>>());
         }
         expect(tester.takeException(), isNull);
