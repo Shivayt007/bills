@@ -51,17 +51,30 @@ jobs:
           flutter analyze --no-fatal-infos --no-fatal-warnings
           flutter test
 
-      - name: Build TEST debug APK
-        run: flutter build apk --debug
+      - name: Build optimized ARM64 TEST APK
+        env:
+          SA_TEST_APK: 'true'
+        run: |
+          mkdir -p android/app/src/release
+          cp android/app/src/debug/google-services.json android/app/src/release/
+          sed -i 's/android:label="S.A Traders"/android:label="S.A Traders TEST"/' android/app/src/main/AndroidManifest.xml
+          flutter build apk --release --target-platform android-arm64
 
       - name: Verify TEST package ID
         run: |
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging build/app/outputs/flutter-apk/app-debug.apk | grep -q "package: name='com.satraders.billing.test'"
+          apk=build/app/outputs/flutter-apk/app-release.apk
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/apksigner" verify "$apk"
+          "$tools/aapt" dump badging "$apk" | grep "package: name='com.satraders.billing.test'"
+          "$tools/aapt2" dump resources "$apk" > "$RUNNER_TEMP/resources.txt"
+          grep -F 'sa-traders-test' "$RUNNER_TEMP/resources.txt"
+          if grep -Fq 'sa-traders-billing' "$RUNNER_TEMP/resources.txt"; then exit 1; fi
+          stat -c %s "$apk"
 
       - name: Upload TEST APK
         uses: actions/upload-artifact@v4
         with:
           name: sa-traders-test-apk
-          path: build/app/outputs/flutter-apk/app-debug.apk
+          path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 14

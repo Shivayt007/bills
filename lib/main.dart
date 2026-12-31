@@ -7,8 +7,16 @@ import 'app.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp();
-  await appThemeController.load();
-  await ReminderService.initialize();
+  await Future.wait<void>([
+    Firebase.initializeApp().then<void>((_) {}),
+    appThemeController.load(),
+  ]);
   runApp(const ProviderScope(child: SATradersApp()));
+  WidgetsBinding.instance.addPostFrameCallback((_) async {
+    try {
+      await ReminderService.initialize();
+    } catch (error, stack) {
+      FlutterError.reportError(FlutterErrorDetails(exception:error,stack:stack));
+    }
+  });
 }

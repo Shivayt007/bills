@@ -40,7 +40,13 @@ android {
             versionNameSuffix '-test'
         }
         release {
-            signingConfig signingConfigs.release
+            if (System.getenv('SA_TEST_APK') == 'true') {
+                applicationIdSuffix '.test'
+                versionNameSuffix '-test'
+                signingConfig signingConfigs.debug
+            } else {
+                signingConfig signingConfigs.release
+            }
         }
     }
 }

@@ -162,6 +162,8 @@ These are **proposed follow-ups, not shipped features or release promises**. Upd
 
 ## Documentation changelog
 
+- TEST workflow now builds ARM64 release mode with temporary debug signing, SA_TEST_APK=true and the debug Firebase file copied to src/release on the runner only. Verify package, signature and project before upload. Rate fields own their controllers. Notification setup follows first paint.
+
 ### 2.6.0 (36) · Mobile workspace and accounts
 - Handle missing stock maps and preserve tap feedback inside shared surfaces.
 
