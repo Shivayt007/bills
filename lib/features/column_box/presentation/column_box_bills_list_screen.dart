@@ -27,7 +27,7 @@ class _ListState extends ConsumerState<ColumnBoxBillsListScreen> {
     try {
       await ref.read(columnBoxRepositoryProvider).delete(bill.id);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(duration:const Duration(seconds:5),
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(persist:false,duration:const Duration(seconds:5),
         content:Text('${bill.invoiceNo} deleted'),
         action:SnackBarAction(label:'Undo',onPressed:() async {
           try { await ref.read(columnBoxRepositoryProvider).save(bill); }

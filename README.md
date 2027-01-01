@@ -162,6 +162,8 @@ These are **proposed follow-ups, not shipped features or release promises**. Upd
 
 ## Documentation changelog
 
+- Rental Charges groups outbound and inbound trips, rates and live subtotals in responsive cards. Handling and refundable deposit remain separate. Custom bills and slips use a five-second confirmation countdown with Undo and Delete now, independent of notification duration. Column Box undo expires automatically. No changes to billing calculations, Firestore fields or signing.
+
 - Android native offline capture replaces the live Flutter notification subscription. Existing local suggestions migrate on startup. A CSV review accepts UTF-8 comma-separated Date (dd/MM/yyyy, dd-MM-yyyy or yyyy-MM-dd), Credit, Reference (6–40 letters/digits/dashes/underscores) and optional Narration, up to 5,000 rows and 2 MB. Only import incoming transactions for this shop. Known local references are skipped. Similar amount and time pairs require review. Statement allocations use the statement date. No automatic posting, new cloud collections or changes to rent.
 
 - Home search opens all bill types. Inventory is on Home and More. Create opens rental, custom, column box, delivery, return or collection workflows. Swipe an open unsettled rental right to edit, pull to refresh and use Undo during the shared delete control's five-second delay.

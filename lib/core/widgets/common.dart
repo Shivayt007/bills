@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../theme/app_theme.dart';
@@ -72,22 +73,97 @@ Color sectionTint(String name,[BuildContext? context]){
   return color;
 }
 
-class DeleteRecordButton extends StatelessWidget{
- const DeleteRecordButton(this.label,this.remove,{super.key});
- final String label;
- final Future<void> Function() remove;
- @override Widget build(BuildContext context)=>IconButton(tooltip:'Delete $label',icon:Icon(Icons.delete_outline,color:Theme.of(context).colorScheme.error),onPressed:()async{
- final messenger=ScaffoldMessenger.of(context);
- final ok=await showDialog<bool>(context:context,builder:(d)=>AlertDialog(title:Text('Delete $label?'),content:const Text('This permanently removes this record and its embedded entries. Other bills and stock are unchanged.'),actions:[TextButton(onPressed:()=>Navigator.pop(d,false),child:const Text('Cancel')),FilledButton(onPressed:()=>Navigator.pop(d,true),child:const Text('Delete'))]));
- if(ok!=true||!context.mounted)return;
- var cancelled=false;
- final bar=messenger.showSnackBar(SnackBar(content:Text('Removing $label…'),duration:const Duration(seconds:5),
-   action:SnackBarAction(label:'Undo',onPressed:(){cancelled=true;})));
- await bar.closed;
- if(cancelled||!context.mounted)return;
- try{await remove();if(messenger.mounted)messenger.showSnackBar(SnackBar(content:Text('$label deleted')));}
- catch(e){if(messenger.mounted)messenger.showSnackBar(SnackBar(content:Text('Delete failed: $e')));}
- });
+class DeleteRecordButton extends StatelessWidget {
+  const DeleteRecordButton(this.label, this.remove, {super.key});
+  final String label;
+  final Future<void> Function() remove;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: 'Delete $label',
+    icon: Icon(Icons.delete_outline, color: Theme.of(context).colorScheme.error),
+    onPressed: () async {
+      final messenger = ScaffoldMessenger.of(context);
+      final confirmed = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => _DeletePrompt(label),
+      );
+      if (confirmed != true || !context.mounted) return;
+      try {
+        await remove();
+        if (messenger.mounted) {
+          messenger.showSnackBar(SnackBar(content: Text('$label deleted'),
+            duration: const Duration(seconds: 2)));
+        }
+      } catch (error) {
+        if (messenger.mounted) {
+          messenger.showSnackBar(SnackBar(content: Text('Delete failed: $error')));
+        }
+      }
+    },
+  );
+}
+
+class _DeletePrompt extends StatefulWidget {
+  const _DeletePrompt(this.label);
+  final String label;
+  @override
+  State<_DeletePrompt> createState() => _DeletePromptState();
+}
+
+class _DeletePromptState extends State<_DeletePrompt> {
+  Timer? timer;
+  int seconds = 5;
+
+  void finish(bool confirmed) {
+    timer?.cancel();
+    if (ModalRoute.of(context)?.isCurrent == true) {
+      Navigator.pop(context, confirmed);
+    }
+  }
+
+  void start() {
+    if (timer != null) return;
+    setState(() {
+      timer = Timer.periodic(const Duration(seconds: 1), (tick) {
+        if (!mounted) return;
+        if (tick.tick >= 5) {
+          finish(true);
+        } else {
+          setState(() => seconds = 5 - tick.tick);
+        }
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text('Delete ${widget.label}?'),
+    content: timer == null
+        ? const Text('This removes this record and its entries. You have five seconds to undo.')
+        : Column(mainAxisSize: MainAxisSize.min, children: [
+            Text('Deleting in $seconds seconds'),
+            const SizedBox(height: 12),
+            LinearProgressIndicator(value: seconds / 5),
+          ]),
+    actions: [
+      TextButton(onPressed: () => finish(false),
+        child: Text(timer == null ? 'Cancel' : 'Undo')),
+      FilledButton(
+        style: FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error,
+          foregroundColor: Theme.of(context).colorScheme.onError),
+        onPressed: timer == null ? start : () => finish(true),
+        child: Text(timer == null ? 'Delete' : 'Delete now'),
+      ),
+    ],
+  );
 }
 
 class LoadingCards extends StatelessWidget {
