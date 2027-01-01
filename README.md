@@ -162,6 +162,8 @@ These are **proposed follow-ups, not shipped features or release promises**. Upd
 
 ## Documentation changelog
 
+- Payable input validates positive amounts to two decimal places before saving.
+
 - Notifications → Payments → Assign or split and manual customer splits support one third-party payable alongside several bill payments and customer credit. The existing settings split receipt stores optional payable {name, mobile, reason, amount, due, status, paid_at, paid_by}. The amount is excluded from rent and credit. Home → Money to give and More → Payables show pending and paid entries. Mark as paid records a completed transfer with no cash-book expense or money movement.
 - Rental and custom payment history opens individual or overall receipts, shareable as PNG or PDF through the system share sheet, with printing. Received includes the full transfer once per receipt on the selected bill. Only its applied portion counts toward that bill. Current balance and total paid are as of viewing. Notification capture dates use shop time and statement rows use the imported date. No changes to signing or rental formulas.
 
