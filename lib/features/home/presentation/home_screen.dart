@@ -1,3 +1,4 @@
+import '../../receipts.dart';
 import '../../billing/presentation/bills_screen.dart';
 import '../../inventory/presentation/inventory_screen.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -126,6 +127,7 @@ class HomeScreen extends ConsumerWidget {
               ])ActionChip(label:Text(item.$2,style:TextStyle(color:item.$3)),onPressed:()=>showCentre(item.$1)),
             ]),
             Text('Received ${moneyLabel(paid)}'),
+            const MoneyToGive(),
           ])),
 
           const SizedBox(height:12),

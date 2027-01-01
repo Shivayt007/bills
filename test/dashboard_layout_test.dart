@@ -49,6 +49,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       final boundary = GlobalKey();
       await tester.pumpWidget(ProviderScope(overrides: [
+        settingsProvider.overrideWith((ref)=>Stream.value(<Map<String,dynamic>>[])),
         billsProvider.overrideWith((ref) => const Stream.empty()),
         hydratedBillsProvider.overrideWith((ref) => [sample]),
       ], child: MaterialApp(theme: buildTheme().copyWith(
@@ -101,7 +102,8 @@ void main() {
     final boundary = GlobalKey();
     final dark = buildTheme(Brightness.dark);
     await tester.pumpWidget(ProviderScope(overrides: [
-      billsProvider.overrideWith((ref) => const Stream.empty()),
+      settingsProvider.overrideWith((ref)=>Stream.value(<Map<String,dynamic>>[])),
+        billsProvider.overrideWith((ref) => const Stream.empty()),
       hydratedBillsProvider.overrideWith((ref) => [sample]),
     ], child: MaterialApp(theme: dark.copyWith(
       textTheme: dark.textTheme.apply(fontFamily: 'PreviewSans')),

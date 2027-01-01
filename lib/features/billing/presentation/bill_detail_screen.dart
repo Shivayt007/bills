@@ -1,3 +1,4 @@
+import '../../receipts.dart';
 import '../domain/movements.dart';
 import '../../../core/theme/glass_design.dart';
 import 'package:flutter/material.dart';
@@ -226,13 +227,16 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
                     style:TextStyle(color:p.warning,fontWeight:FontWeight.w700))),
               const SizedBox(height:14),
               _designCard('Payment history',Icons.account_balance_wallet_outlined,[
+                if(payments.isNotEmpty)OutlinedButton.icon(icon:const Icon(Icons.receipt_long),
+                  label:const Text('Overall payment receipt'),onPressed:()=>showReceipt(context,ref,b,b['pending'])),
                 if (payments.isEmpty) const Text('No payments recorded')
                 else ...payments.asMap().entries.toList().reversed.map((item) {
                   final payment=item.value;
                   return ListTile(contentPadding:EdgeInsets.zero,
+                    onTap:()=>showReceipt(context,ref,b,b['pending'],index:item.key),
                     title:Text(_money(payment['amount'] as num? ?? 0),
                       style:TextStyle(color:p.positive,fontWeight:FontWeight.w800)),
-                    subtitle:Text('${displayDate(payment['payment_date']??payment['date'])} · ${payment['method']??'Cash'}'),
+                    subtitle:Text('${displayDate(payment['payment_date']??payment['date'])} · ${payment['method']??'Cash'}\nView receipt'),
                     trailing:b['settlement']!=null?null:Row(mainAxisSize:MainAxisSize.min,children:[
                       IconButton(tooltip:'Edit payment',onPressed:()=>_editPayment(context,ref,payment,item.key),
                         icon:const Icon(Icons.edit_outlined)),

@@ -1,3 +1,4 @@
+import '../../receipts.dart';
 import 'custom_invoice.dart';
 import '../../../core/widgets/entry_steps.dart';
 import '../../../core/widgets/records.dart';
@@ -60,11 +61,14 @@ class _CustomList extends ConsumerState<CustomBillScreen>{
  const Divider(),
  for(final e in customCharges(b).entries)DetailLine(e.key,moneyLabel(e.value)),
  const SectionTitle('Payment history'),
+ if(historyRows(b['payments']).isNotEmpty)OutlinedButton.icon(icon:const Icon(Icons.receipt_long),
+   label:const Text('Overall payment receipt'),onPressed:()=>showReceipt(context,ref,b,due,custom:true)),
  if(historyRows(b['payments']).isEmpty)const Text('No payments yet'),
     ...historyRows(b['payments']).asMap().entries.map((e)=>ListTile(
       contentPadding:EdgeInsets.zero,
+      onTap:()=>showReceipt(context,ref,b,due,index:e.key,custom:true),
       title:Text(moneyLabel((e.value['amount'] as num?)??0)),
-      subtitle:Text('${displayDate(e.value['payment_date'])} · ${e.value['method']??'Cash'}'),
+      subtitle:Text('${displayDate(e.value['payment_date'])} · ${e.value['method']??'Cash'}\nView receipt'),
       trailing:Row(mainAxisSize:MainAxisSize.min,children:[
         IconButton(tooltip:'Edit payment',icon:const Icon(Icons.edit_outlined),onPressed:(){_editCustomPayment(context,ref,b,e.value,e.key);}),
         IconButton(tooltip:'Delete payment',icon:const Icon(Icons.delete_outline),onPressed:(){_deleteCustomPayment(context,ref,b,e.value,e.key);})

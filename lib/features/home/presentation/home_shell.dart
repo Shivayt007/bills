@@ -1,3 +1,4 @@
+import '../../receipts.dart';
 import 'package:flutter/services.dart';
 import '../../../core/widgets/device_guard.dart';
 import 'package:flutter/material.dart';
@@ -111,6 +112,8 @@ class MoreScreen extends StatelessWidget {
         const SizedBox(height: AppSpace.xs),
         Text('Run the business', style: Theme.of(context).textTheme.headlineMedium),
         const SectionTitle('Billing & finance'),
+        _tile(context,'Payables','Money to give and paid history',Icons.outbox_outlined,
+          ()=>_open(context,const PayablesScreen())),
         _tile(context, 'Custom bills', 'One time shop invoices', Icons.shopping_bag_outlined,
           () => _open(context, const CustomBillScreen())),
         _tile(context, 'Column box bills', 'Daily centring and column box rentals',
