@@ -1,3 +1,5 @@
+import 'package:flutter/services.dart';
+import '../../../core/widgets/device_guard.dart';
 import 'package:flutter/material.dart';
 import 'package:notification_listener_service/notification_listener_service.dart';
 import '../../../core/theme/app_theme.dart';
@@ -53,8 +55,22 @@ class _HomeShellState extends State<HomeShell> {
         Expanded(child: Scaffold(body: pages, floatingActionButton: create)),
       ])));
     }
-    return Scaffold(body: pages, floatingActionButton: create,
-      bottomNavigationBar: GlassBottomNavigation(index: index, onSelected: select));
+    return Scaffold(body:pages,
+      bottomNavigationBar:NavigationBar(
+        selectedIndex:index==2?3:index==3?4:index,
+        onDestinationSelected:(i){
+          HapticFeedback.selectionClick();
+          if(i==2){_chooseCreate(context);return;}
+          select(i==3?2:i);
+        },
+        destinations:[
+          const NavigationDestination(icon:Icon(Icons.home_outlined),selectedIcon:Icon(Icons.home),label:'Home'),
+          const NavigationDestination(icon:Icon(Icons.receipt_long_outlined),label:'Bills'),
+          NavigationDestination(icon:CircleAvatar(backgroundColor:Theme.of(context).colorScheme.primary,
+            child:Icon(Icons.add,color:Theme.of(context).colorScheme.onPrimary)),label:'Create'),
+          const NavigationDestination(icon:Icon(Icons.people_outline),label:'Customers'),
+          const NavigationDestination(icon:Icon(Icons.grid_view),label:'More'),
+        ]));
   }
 }
 
@@ -62,7 +78,7 @@ Future<void> _chooseCreate(BuildContext context) async {
   final type = await showModalBottomSheet<String>(context: context,
     showDragHandle: true, builder: (sheet) => SafeArea(child: Padding(
       padding: const EdgeInsets.only(bottom: AppSpace.md),
-      child: Wrap(children: [
+      child: ListView(shrinkWrap:true,children: [
         ListTile(leading: const Icon(Icons.construction_outlined),
           title: const Text('Rental bill'), subtitle: const Text('Cycle based material rent'),
           onTap: () => Navigator.pop(sheet, 'rental')),
@@ -73,9 +89,13 @@ Future<void> _chooseCreate(BuildContext context) async {
           title: const Text('Column box bill'),
           subtitle: const Text('Centring and sized column boxes by the day'),
           onTap: () => Navigator.pop(sheet, 'column_box')),
+        for(final action in [('Delivery slip',Icons.local_shipping_outlined),('Return slip',Icons.assignment_return_outlined),('Receive payment',Icons.payments_outlined)])
+          ListTile(leading:Icon(action.$2),title:Text(action.$1),onTap:()=>Navigator.pop(sheet,action.$1)),
       ]))));
   if (type == null || !context.mounted) return;
   await Navigator.push(context, MaterialPageRoute(builder: (_) =>
+    type == 'Receive payment' ? const CollectionCentre() :
+    type == 'Delivery slip'||type == 'Return slip' ? newMaterialSlip(returning:type=='Return slip') :
     type == 'rental' ? const BillFormScreen() :
     type == 'column_box' ? const CreateColumnBoxBillScreen() :
       const CustomBillFormScreen()));
@@ -105,6 +125,7 @@ class MoreScreen extends StatelessWidget {
         _tile(context, 'Notifications', 'Overdue, due today and upcoming bills',
           Icons.notifications_outlined, () => _open(context, const NotificationsScreen())),
         const SectionTitle('Operations'),
+        _tile(context,'Inventory','Stock and material availability',Icons.inventory_2_outlined,()=>_open(context,const InventoryScreen())),
         _tile(context, 'Cash book', 'Daily and monthly collections and expenses', Icons.payments_outlined,
           () => _open(context, const CashBook())),
         _tile(context, 'Delivery slips & challans', 'Track material movement',
@@ -113,6 +134,7 @@ class MoreScreen extends StatelessWidget {
         const _ReminderControls(),
         const SectionTitle('Business'),
         const _ThemeSelector(),
+        const DeviceLockSetting(),
         _tile(context, 'Administration', 'Terms, backup and account',
           Icons.admin_panel_settings_outlined, () => _open(context, const AdminScreen())),
         const SizedBox(height: AppSpace.lg),

@@ -91,3 +91,32 @@ double? materialEventRentChange(Map<String, dynamic> bill,
 
   return moneyRound(rent(bill) - rent(before));
 }
+
+/// A read-only statement through one cycle. Never post carried rent again.
+class RentalStatement {
+  RentalStatement(Map<String,dynamic> bill, int selected) {
+    final overview = billCycleOverview(bill);
+    upcoming = selected > overview.cycles.length;
+    final through = overview.cycles.take(selected).toList();
+    double credit = selected>=overview.cycles.length ? overview.unallocatedCredit : 0.0;
+    for (final view in through) {
+      final applied = credit.clamp(0,view.pending).toDouble();
+      credit = moneyRound(credit-applied);
+      final left = moneyRound(view.pending-applied);
+      if (view.index == selected) {
+        current = left;
+      } else if (left>0) {
+        earlier[view.index]=left;
+      }
+    }
+    if(selected>=overview.cycles.length && bill['pending'] is num){
+      final actual=(bill['pending'] as num).toDouble();
+      adjustment=moneyRound(actual-previous-current);
+    }
+  }
+  late final bool upcoming;
+  final earlier=<int,double>{};
+  double current=0, adjustment=0;
+  double get previous=>moneyRound(earlier.values.fold<double>(0,(a,b)=>a+b));
+  double get payable=>moneyRound(previous+current+adjustment);
+}

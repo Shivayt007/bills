@@ -1,3 +1,5 @@
+import '../../billing/presentation/bills_screen.dart';
+import '../../inventory/presentation/inventory_screen.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../billing/domain/bill_detail_view.dart';
 import '../../billing/domain/movements.dart';
@@ -93,7 +95,10 @@ class HomeScreen extends ConsumerWidget {
         await ref.refresh(billsProvider.future);
       },child:ListView(key:const PageStorageKey('dashboard-scroll'),
         padding:const EdgeInsets.fromLTRB(16,8,16,110),children:[
-          Text('Rental overview',style:Theme.of(context).textTheme.titleMedium),
+          Row(children:[Expanded(child:Text('Rental overview',style:Theme.of(context).textTheme.titleMedium)),
+            IconButton(tooltip:'Search all bills and customers',onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const BillsScreen(global:true))),icon:const Icon(Icons.search)),
+            IconButton(tooltip:'Inventory',onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const InventoryScreen())),icon:const Icon(Icons.inventory_2_outlined)),
+          ]),
           const SizedBox(height:12),
           InkWell(onTap:collections,child:MidnightBalance(label:'Outstanding',amount:moneyLabel(pending),
             footer:Wrap(spacing:12,runSpacing:4,children:[

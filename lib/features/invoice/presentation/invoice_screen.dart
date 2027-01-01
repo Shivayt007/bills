@@ -1,3 +1,4 @@
+import '../../billing/domain/bill_detail_view.dart';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
@@ -28,6 +29,7 @@ class InvoiceData {
     if (selected < 1 || selected > allCycles.length + 1) {
       throw RangeError.range(selected, 1, allCycles.length + 1, 'cycleIndex');
     }
+    statement = RentalStatement(bill, selected);
     isUpcoming = selected > allCycles.length;
     if (isUpcoming && bill['status'] == 'closed') {
       throw StateError('Closed bills have no upcoming rental cycle.');
@@ -93,6 +95,14 @@ class InvoiceData {
   final String terms;
   late final List<Map> allCycles, cycles, payments;
   late final Map cycle;
+  late final RentalStatement statement;
+  List<(String,num)> get summary => [
+    for(final e in statement.earlier.entries) ('Cycle #${e.key} balance',e.value),
+    if(statement.previous>0) ('Previous outstanding',statement.previous),
+    if(statement.adjustment!=0) ('Bill adjustment',statement.adjustment),
+    if(isUpcoming) ('Estimated after renewal',moneyRound(statement.payable+total)),
+    (isUpcoming?'CURRENTLY PAYABLE':cycle['index']==allCycles.length?'TOTAL AMOUNT PAYABLE':"PAYABLE THROUGH CYCLE #${cycle['index']}",statement.payable),
+  ];
   late final bool isUpcoming;
   late final RentBreakdown rent;
   late final List<List<String>> lines;
@@ -274,6 +284,12 @@ class InvoicePaper extends StatelessWidget {
                 _total('CYCLE PAID', data.paid),
                 _total(data.isUpcoming ? 'UPCOMING RENT' : 'PENDING', data.pending, gold: true),
               ])),
+              for(final line in data.summary)
+                Container(color:line==data.summary.last?const Color(0xff162b49):Colors.white,
+                  padding:const EdgeInsets.symmetric(horizontal:10,vertical:6),
+                  child:DefaultTextStyle(style:TextStyle(fontSize:13,fontWeight:FontWeight.w600,
+                    color:line==data.summary.last?Colors.white:const Color(0xff162b49)),
+                    child:Row(children:[Expanded(child:Text(line.$1)),Text(moneyLabel(line.$2))]))),
               Container(width: double.infinity, color: Colors.white, padding: const EdgeInsets.all(7),
                 child: Text('Advance: ' + moneyLabel(data.advance) + ' (Refundable)  ·  '
                   + (b['cycle_days'] ?? 30).toString() + '-day cycle  ·  Transport Cycle #1 only',
@@ -432,6 +448,13 @@ Future<Uint8List> buildInvoicePdf(InvoiceData data, Uint8List logo) async {
                   fontWeight: pw.FontWeight.bold)),
               ])),
         ])),
+      for(final line in data.summary)
+        pw.Container(color:line==data.summary.last?navy:warm,padding:const pw.EdgeInsets.all(6),
+          child:pw.Row(mainAxisAlignment:pw.MainAxisAlignment.spaceBetween,children:[
+            for(final value in [line.$1,pdfMoney(line.$2)])
+              pw.Text(value,style:pw.TextStyle(fontSize:11,fontWeight:pw.FontWeight.bold,
+                color:line==data.summary.last?PdfColors.white:navy)),
+          ])),
       pw.Container(width: double.infinity, color: warm, padding: const pw.EdgeInsets.all(8),
         child: pw.Text('Advance: ' + pdfMoney(data.advance) +
           ' (Refundable)     Transport Cycle #1 only', style: const pw.TextStyle(fontSize: 8))),

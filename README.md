@@ -20,7 +20,7 @@ This README is the project handoff and a platform-neutral behavior specification
 | Alerts | Overdue, due today, upcoming seven days, detected-payment suggestions and reminder history; links to exact bills | `lib/features/notifications/` |
 | More/Admin | Daily-reminder and payment-detection controls, appearance, inventory, invoice terms, file backup/restore, account and admin-only reset | `lib/features/home/presentation/home_shell.dart`, `admin/` |
 
-Phone navigation: **Home / Bills / Customers / Inventory / More**. Reports, Cash book, Notifications, Slips and Admin open from More. Wider layouts use a navigation rail. Appearance supports system, light and dark themes.
+Phone navigation: **Home / Bills / Create / Customers / More**. Reports, Cash book, Notifications, Slips and Admin open from More. Wider layouts use a navigation rail. Appearance supports system, light and dark themes.
 
 ## Repository map
 
@@ -131,7 +131,7 @@ Port the exact rounding points, event ordering, cycle boundaries and field defau
 
 `lib/core/theme/app_theme.dart` defines Midnight violet `#5741CB`, lavender `#BBAAFF`, light canvas `#F7F6FF`, dark canvas `#09091D`, Roboto, Material 3, spacing 4/8/12/16/24/32, 16-pixel control and 22-pixel card radii. `glass_design.dart` provides restrained glass surfaces and pill controls. Maintain contrast in both themes and horizontal scrolling for spreadsheet tables; see `docs/flutter-design-system.md`.
 
-Rental invoices display S.A Traders, `Vijayanagaram, Gandhi Street, Medavakkam, Chennai`, phones `7904846694 / 9790894776`, customer/site, selected cycle dates, item/qty/amount, payments, pending and configurable terms (`settings/terms_invoice`). An upcoming cycle is an **advance preview** and is not added to due until it starts. PDF/image export uses the selected cycle. Column Box invoices show item/qty/amount, size beneath box names, transport/labour/advance/balance; no per-piece rates.
+Rental invoices display S.A Traders, `Vijayanagaram, Gandhi Street, Medavakkam, Chennai`, phones `7904846694 / 9790894776`, customer/site, selected cycle dates, item/qty/amount, payments, pending and configurable terms (`settings/terms_invoice`). An upcoming cycle is an **advance preview** and is not added to due until it starts. PDF/image export shows unpaid earlier periods of this bill and the total through the selected cycle. Upcoming previews separate current debt and estimated renewal. Deposits stay separate. Column Box invoices show item/qty/amount, size beneath box names, transport/labour/advance/balance; no per-piece rates.
 
 ## Tests and safe changes
 
@@ -161,6 +161,10 @@ These are **proposed follow-ups, not shipped features or release promises**. Upd
 **Default documentation rule:** Every future project update must update this README in the same commit/PR: shipped feature status, affected screens, Firestore fields, calculations, tests, setup/build and roadmap. For maintenance-only work add a changelog entry explaining the change. `AGENTS.md` makes this the default for coding agents. This is a living specification, not an automatic reflection of uncommitted code.
 
 ## Documentation changelog
+
+- Home search opens all bill types. Inventory is on Home and More. Create opens rental, custom, column box, delivery, return or collection workflows. Swipe an open unsettled rental right to edit, pull to refresh and use Undo during the shared delete control's five-second delay.
+- More offers optional Android 11+ biometric or device credential unlock on launch and after backgrounding. Keep a device credential enrolled. Network status reflects Android connectivity, not confirmation of cloud writes.
+- Refined dark surfaces, typography, loading placeholders and section colours. Summary expands earlier balances. Statements use existing allocations and show any reconciliation adjustment on the latest bill. No schema, payment posting or signing changes.
 
 - Home → Collection Centre searches open rental bills by name, number, site or phone. Age uses the oldest unpaid cycle start in shop time. Filter today, 1–7 days, 8+ days, paid or projected next starts within seven days with material outside. Call or review a WhatsApp draft manually, open payments or inspect holdings. Existing scheduled notifications are unchanged.
 - Materials shows colour-labelled initial, additional, returned and outstanding pieces per item and in total. No changes to stored fields, rent, payment allocation, setup or signing.

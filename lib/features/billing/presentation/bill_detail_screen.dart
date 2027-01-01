@@ -41,7 +41,7 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
     final raw = cached ?? fetched.asData?.value;
     if (raw == null) return Scaffold(
       appBar: AppBar(title: Text('Bill #$billNo')),
-      body: Center(child: fetched.isLoading ? const CircularProgressIndicator() :
+      body: Center(child: fetched.isLoading ? const LoadingCards() :
         Column(mainAxisSize: MainAxisSize.min, children: [
           Text(fetched.hasError ? 'Could not load bill' : 'Bill not found'),
           TextButton(onPressed: () => ref.invalidate(billDetailProvider(billNo)),
@@ -61,6 +61,7 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
     final payments = (b['payments'] as List).cast<Map>();
     final active = cycles.lastOrNull;
     final overview = billCycleOverview(b);
+    final statement=RentalStatement(b,cycles.length);
     final pendingCycles = overview.pendingCycles;
     final customerBills = materialHoldings([
       ...ref.watch(hydratedBillsProvider),
@@ -139,6 +140,16 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
                 ],
               ])),
               const SizedBox(height:12),
+              if(statement.previous>0)...[
+                GlassCard(child:ExpansionTile(key:PageStorageKey('$billNo-prior'),
+                  tilePadding:EdgeInsets.zero,
+                  title:Text('Previous due · ${_money(statement.previous)}',style:TextStyle(color:p.warning)),
+                  subtitle:Text('Current due · ${_money(statement.current)}'),
+                  children:[for(final item in statement.earlier.entries)
+                    _pair('Cycle #${item.key}',_money(item.value)),
+                    if(statement.adjustment!=0)_pair('Adjustment',_money(statement.adjustment))])),
+                const SizedBox(height:12),
+              ],
               _designCard('Rental summary',Icons.calendar_month_outlined,[
                 if(active!=null)...[
                   _pair('Cycle', "#${active['index']} · ${b['cycle_days']??30} days"),
@@ -261,10 +272,10 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
     final p=AppPalette.of(context);
     return Card(child:Padding(padding:const EdgeInsets.all(18),
       child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-        Container(padding:const EdgeInsets.all(6),decoration:BoxDecoration(color:sectionTint(title),borderRadius:BorderRadius.circular(12)),child:Row(children:[Container(padding:const EdgeInsets.all(9),
+        Container(padding:const EdgeInsets.all(6),decoration:BoxDecoration(color:sectionTint(title,context),borderRadius:BorderRadius.circular(12)),child:Row(children:[Container(padding:const EdgeInsets.all(9),
           decoration:BoxDecoration(color:p.subtle,borderRadius:BorderRadius.circular(12)),
           child:Icon(icon,color:p.accent)),const SizedBox(width:12),
-          Expanded(child:Text(title,style:Theme.of(context).textTheme.titleLarge))])),
+          Expanded(child:Text(title,style:Theme.of(context).textTheme.titleMedium))])),
         const SizedBox(height:14),...children,
       ])));
   }

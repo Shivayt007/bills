@@ -1,3 +1,4 @@
+import 'bill_form_screen.dart';
 import '../../../core/widgets/records.dart';
 import '../../column_box/data/column_box_repository.dart';
 import '../../column_box/presentation/column_box_invoice_screen.dart';
@@ -12,11 +13,16 @@ import '../../custom_bills/presentation/custom_bill_screen.dart';
 import '../../column_box/presentation/column_box_bills_list_screen.dart';
 
 class BillsScreen extends ConsumerStatefulWidget {
-  const BillsScreen({super.key});
+  const BillsScreen({super.key,this.global=false});
+  final bool global;
   @override ConsumerState<BillsScreen> createState() => _BillsScreenState();
 }
 
 class _BillsScreenState extends ConsumerState<BillsScreen> {
+  @override void initState(){
+    super.initState();
+    if(widget.global){kind='All';filter='All';}
+  }
   final search = TextEditingController();
   String filter = 'Open',kind='Rental';
   @override void dispose() { search.dispose(); super.dispose(); }
@@ -87,13 +93,27 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
               style: Theme.of(context).textTheme.bodySmall),
           ])),
         Expanded(child: sources.any((v)=>v.hasError)?const Center(child:Text('Could not load bills. Tap refresh.')):
-          sources.any((v)=>v.isLoading)?const Center(child:CircularProgressIndicator()):rows.isEmpty
+          sources.any((v)=>v.isLoading)?const LoadingCards():rows.isEmpty
           ? const Center(child: EmptyState(title: 'No matching bills',
               description: 'Try another search or filter, or create a rental bill.'))
-          : ListView.separated(key: ValueKey(filter),
+          : RefreshIndicator(onRefresh:()async{
+              ref.invalidate(customBillsProvider);
+              ref.invalidate(columnBoxBillsProvider);
+              await ref.refresh(billsProvider.future);
+            },child:ListView.separated(physics:const AlwaysScrollableScrollPhysics(),key: ValueKey(filter),
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 110),
               itemCount: rows.length,
-              itemBuilder: (context, index) => _BillRow(bill: rows[index],
+              itemBuilder: (context, index) => Dismissible(
+                key:ValueKey("${rows[index]['_kind']}:${rows[index]['bill_no']}:${rows[index]['id']}"),
+                direction:rows[index]['_kind']==null && rows[index]['settlement']==null && rows[index]['status']!='closed'
+                    ?DismissDirection.startToEnd:DismissDirection.none,
+                background:const Align(alignment:Alignment.centerLeft,child:Icon(Icons.edit_outlined)),
+                confirmDismiss:(_) async{
+                  final raw=rental.asData?.value.firstWhere((b)=>b['bill_no']==rows[index]['bill_no']);
+                  if(raw!=null)await Navigator.push(context,MaterialPageRoute(builder:(_)=>BillFormScreen(initialBill:raw)));
+                  return false;
+                },
+                child:_BillRow(bill: rows[index],
                 onTap: () {
                   final b=rows[index];
                   if(b['_kind']=='Column'){
@@ -101,8 +121,8 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
                   }else{
                     openBill(context,'${b['bill_no']}',isCustom:b['_kind']=='Custom');
                   }
-                }),
-              separatorBuilder: (_, _) => const SizedBox.shrink())),
+                })),
+              separatorBuilder: (_, _) => const SizedBox.shrink()))),
       ])),
     );
   }

@@ -7,6 +7,37 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sa/device")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "online" -> {
+                        val cm = getSystemService(android.net.ConnectivityManager::class.java)
+                        result.success(cm.getNetworkCapabilities(cm.activeNetwork)
+                            ?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true)
+                    }
+                    "unlock" -> {
+                        if (android.os.Build.VERSION.SDK_INT < 30) {
+                            result.success(false)
+                        } else {
+                            val auth = android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                                android.hardware.biometrics.BiometricManager.Authenticators.DEVICE_CREDENTIAL
+                            val prompt = android.hardware.biometrics.BiometricPrompt.Builder(this)
+                                .setTitle("Unlock S.A Traders")
+                                .setAllowedAuthenticators(auth).build()
+                            prompt.authenticate(android.os.CancellationSignal(), mainExecutor,
+                                object : android.hardware.biometrics.BiometricPrompt.AuthenticationCallback() {
+                                    override fun onAuthenticationSucceeded(value: android.hardware.biometrics.BiometricPrompt.AuthenticationResult) {
+                                        result.success(true)
+                                    }
+                                    override fun onAuthenticationError(code: Int, message: CharSequence) {
+                                        result.success(false)
+                                    }
+                                })
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sa/recovery")
             .setMethodCallHandler { call, result ->
                 if (call.method == "directory") result.success(noBackupFilesDir.absolutePath)
