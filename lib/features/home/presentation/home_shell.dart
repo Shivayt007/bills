@@ -1,7 +1,6 @@
 import 'package:flutter/services.dart';
 import '../../../core/widgets/device_guard.dart';
 import 'package:flutter/material.dart';
-import 'package:notification_listener_service/notification_listener_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/glass_design.dart';
 import '../../../core/widgets/common.dart';
@@ -207,7 +206,7 @@ class _ReminderControlsState extends State<_ReminderControls> {
   }
   Future<void> _manageAccess() async {
     try {
-      await NotificationListenerService.requestPermission();
+      await ReminderService.requestPaymentPermission();
       await _load();
     } catch (cause) {
       if (mounted) setState(() => error = 'Could not open notification access: $cause');

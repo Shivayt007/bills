@@ -7,6 +7,7 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        ReceiptListener.install(this,MethodChannel(flutterEngine.dartExecutor.binaryMessenger,"sa/receipts"))
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sa/device")
             .setMethodCallHandler { call, result ->
                 when (call.method) {

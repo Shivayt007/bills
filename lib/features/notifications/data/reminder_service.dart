@@ -1,7 +1,8 @@
 import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'dart:convert';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:notification_listener_service/notification_listener_service.dart';
+import 'package:flutter/services.dart';
+import 'receipt_import.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workmanager/workmanager.dart';
@@ -29,25 +30,44 @@ class ReminderService {
     await Workmanager().initialize(reminderCallbackDispatcher);
     final android=_notifications.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
 
-    NotificationListenerService.notificationsStream.asyncMap((event) async {
-      final pkg=event.packageName??'';
-      const known={'com.kotak.bank.mobile':'Kotak','com.msf.kbank.mobile':'Kotak','com.kotak811mobilebankingapp.instantsavingsupiscanandpayrecharge':'Kotak','com.google.android.apps.nbu.paisa.user':'GPay','net.one97.paytm':'Paytm','com.paytm.business':'Paytm','com.phonepe.app':'PhonePe','com.phonepe.app.business':'PhonePe','com.google.android.apps.messaging':'SMS','com.samsung.android.messaging':'SMS','com.android.mms':'SMS','com.dreamplug.androidapp':'CRED','com.pnbindia':'Bank','com.snapwork.hdfc':'Bank','com.csam.icici.bank.imobile':'Bank','com.sbi.lotusintouch':'Bank','com.axis.mobile':'Bank'};
-      final source=known[pkg];if(source==null||event.hasRemoved==true)return;
-      final text='${event.title??''} ${event.content??''}';
-      final amount=creditAmount(source,text);if(amount==null)return;
-      final ref=RegExp(r'(?:UPI\s*(?:ref(?:erence)?|txn|transaction)?|UTR|ref(?:erence)?(?:\s*(?:no|number))?|transaction\s*(?:id|no))\s*[:.#-]?\s*([0-9]{10,22})',caseSensitive:false).firstMatch(text)?.group(1)??'';
-      final prefs=await SharedPreferences.getInstance();final list=(jsonDecode(prefs.getString(_paymentsKey)??'[]') as List).cast<Map>().map((m)=>Map<String,dynamic>.from(m)).toList();
-      if(list.any((x)=>(ref.isNotEmpty&&x['reference']==ref)||(x['text']==text&&DateTime.now().millisecondsSinceEpoch-(x['receivedAt'] as int)<120000)))return;
-      final item={'id':'${DateTime.now().microsecondsSinceEpoch}','amount':amount,'source':source=='SMS'?'Bank':source,'reference':ref,'receivedAt':DateTime.now().millisecondsSinceEpoch,'text':text,'dismissed':false};list.add(item);if(list.length>1000)list.removeRange(0,list.length-1000);await prefs.setString(_paymentsKey,jsonEncode(list));
-      incoming.value++;
-      await _notifications.show(id:item['id'].hashCode,title:'Payment detected · ${moneyLabel(amount)}',body:'$source · Tap the app to assign it',notificationDetails:const NotificationDetails(android:AndroidNotificationDetails('detected_payments','Detected payments',importance:Importance.defaultImportance,priority:Priority.defaultPriority)));
-    }).listen((_) {},onError:(Object error){print('Payment listener: ${error.runtimeType}');});
+    await scan();
+
     await android?.requestNotificationsPermission();
   }
-  static Future<bool> paymentPermission() => NotificationListenerService.isPermissionGranted();
-  static Future<bool> requestPaymentPermission() => NotificationListenerService.requestPermission();
-  static Future<List<Map<String,dynamic>>> candidates() async {final p=await SharedPreferences.getInstance();return (jsonDecode(p.getString(_paymentsKey)??'[]') as List).cast<Map>().map((x)=>Map<String,dynamic>.from(x)).where((x)=>x['dismissed']!=true).toList();}
-  static Future<void> dismiss(String id) async {final p=await SharedPreferences.getInstance();final list=(jsonDecode(p.getString(_paymentsKey)??'[]') as List).cast<Map>().map((x)=>Map<String,dynamic>.from(x)).toList();for(final x in list){if(x['id']==id)x['dismissed']=true;}await p.setString(_paymentsKey,jsonEncode(list));await _notifications.cancel(id:id.hashCode);}
+  static const bridge=MethodChannel('sa/receipts');
+  static Future<bool> paymentPermission() async => await bridge.invokeMethod<bool>('allowed')??false;
+  static Future<bool> requestPaymentPermission() async => await bridge.invokeMethod<bool>('settings')??false;
+  static Future<int> insert(List<Map<String,dynamic>> rows) async =>
+    await bridge.invokeMethod<int>('insert',jsonEncode(rows))??0;
+  static Future<void> scan({bool reconnect=false}) async {
+    final p=await SharedPreferences.getInstance();
+    final old=p.getString(_paymentsKey);
+    if(old!=null){
+      await insert((jsonDecode(old) as List).cast<Map<String,dynamic>>());
+      await p.remove(_paymentsKey);
+    }
+    await bridge.invokeMethod<bool>(reconnect?'reconnect':'scan');
+  }
+  static Future<List<Map<String,dynamic>>> receipts() async =>
+    (jsonDecode(await bridge.invokeMethod<String>('read')??'[]') as List).cast<Map<String,dynamic>>();
+  static Future<List<Map<String,dynamic>>> candidates() async {
+    final all=await receipts();
+    final visible=<Map<String,dynamic>>[];
+    final amounts=<num,List<Map<String,dynamic>>>{};
+    for(final item in all){
+      (amounts[item['amount'] as num]??=[]).add(item);
+    }
+    for(final item in all.where((r)=>r['dismissed']!=true)){
+      final match=amounts[item['amount']]!.where((other)=>possibleMatch(item,other)).firstOrNull;
+      visible.add({...item,if(match!=null)'warning':"Possible duplicate · ${match['source']} ${match['dismissed']==true?'(already reviewed)':''}"});
+    }
+    return visible;
+  }
+  static Future<void> dismiss(String id)async{
+    await bridge.invokeMethod<bool>('hide',id);
+    incoming.value++;
+  }
+
   static Future<List<Map<String,dynamic>>> history() async {final p=await SharedPreferences.getInstance();return (jsonDecode(p.getString(_historyKey)??'[]') as List).cast<Map>().map((x)=>Map<String,dynamic>.from(x)).toList();}
   static Future<Map<String,List<Map<String,dynamic>>>> currentCategories() async {final p=await SharedPreferences.getInstance();final rows=(jsonDecode(p.getString(_rowsKey)??'[]') as List).cast<Map>().map((x)=>Map<String,dynamic>.from(x)).toList();final now=DateTime.now().toUtc();return reminderCategories(rows,shopDay(now));}
   static Future<void> saveBillSnapshot(List<Map<String,dynamic>> rows) async {final p=await SharedPreferences.getInstance();await p.setString(_rowsKey,jsonEncode(rows));}
