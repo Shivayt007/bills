@@ -79,7 +79,7 @@ void main() {
       expect(find.text('Receive payment'), findsOneWidget);
       for (final entry in const {
         'Cycles': 'Rental cycles',
-        'Materials': 'With customer',
+        'Materials': 'Still at site',
         'Payments': 'Payment history',
         'Summary': 'Amount due',
       }.entries) {
@@ -93,10 +93,10 @@ void main() {
         expect(find.text('Return items').hitTestable(),findsOneWidget);
         if (entry.key == 'Materials') {
           expect(find.text('Return items'), findsOneWidget);
-          expect(find.text('Issued'), findsOneWidget);
-          expect(find.text('First 100'),findsWidgets);
-          expect(find.text('Total · 300 issued'),findsOneWidget);
-          expect(tester.widget<ExpansionTile>(find.widgetWithText(ExpansionTile,'Jackey').first).key,isA<PageStorageKey<String>>());
+          expect(find.text('Sent'), findsOneWidget);
+          expect(find.text('At site'),findsOneWidget);
+          expect(find.text('300 pcs'),findsOneWidget);
+          expect(find.text('No returns recorded'),findsOneWidget);
         }
         expect(tester.takeException(), isNull);
       }

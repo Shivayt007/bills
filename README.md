@@ -162,6 +162,8 @@ These are **proposed follow-ups, not shipped features or release promises**. Upd
 
 ## Documentation changelog
 
+- Bill → Materials shows one physical piece-count summary with totals and Returns / Deliveries buttons. Dated histories distinguish first and added deliveries, including timber sizes. Share statement exports the selected bill as PDF, image pages or print. All customer bills keeps the separate customer holdings view. No database, rent, setup or signing changes.
+
 - Payable input validates positive amounts to two decimal places before saving.
 
 - Notifications → Payments → Assign or split and manual customer splits support one third-party payable alongside several bill payments and customer credit. The existing settings split receipt stores optional payable {name, mobile, reason, amount, due, status, paid_at, paid_by}. The amount is excluded from rent and credit. Home → Money to give and More → Payables show pending and paid entries. Mark as paid records a completed transfer with no cash-book expense or money movement.

@@ -1,5 +1,5 @@
 import '../../receipts.dart';
-import '../domain/movements.dart';
+import 'material_statement.dart';
 import '../../../core/theme/glass_design.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -190,8 +190,10 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
               ]),
             ]),
             _section('materials', [
-              _holdings(b),
-              ExpansionTile(key:PageStorageKey('$billNo-movement'),title:const Text('Material history'),leading:const Icon(Icons.history),children:[
+              BillMaterialStatement(b,key:ValueKey(billNo)),
+              OutlinedButton.icon(icon:const Icon(Icons.people_outline),label:const Text('All customer bills'),
+                onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>CustomerMaterialStatementScreen(customerBill:b)))),
+              ExpansionTile(key:PageStorageKey('$billNo-movement'),title:const Text('Manage delivery & return slips'),leading:const Icon(Icons.history),children:[
                 if(materialEvents.isEmpty) const Text('No returns or additions recorded')
                 else ...materialEvents.map((event)=>_historyCard(context,ref,b,event.entry,
                   isReturn:event.isReturn,originalIndex:event.index)),
@@ -365,78 +367,6 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
   Widget _summary(String label,Object? amount)=>Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(label,style:const TextStyle(color:Colors.white70)),FittedBox(child:Text(_money(amount is num ? amount : 0),style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w900,fontSize:24)))]));
   Widget _tabs(List<String> labels,int selected,ValueChanged<int> change)=>Container(padding:const EdgeInsets.all(4),decoration:BoxDecoration(color:AppPalette.of(context).subtle,borderRadius:BorderRadius.circular(14)),child:Row(children:List.generate(labels.length,(i)=>Expanded(child:TextButton(style:TextButton.styleFrom(backgroundColor:i==selected?navy:Colors.transparent,foregroundColor:i==selected?Colors.white:AppPalette.of(context).ink,padding:const EdgeInsets.symmetric(vertical:12,horizontal:3)),onPressed:()=>change(i),child:Text(labels[i],textAlign:TextAlign.center,style:const TextStyle(fontSize:12,fontWeight:FontWeight.w800)))))));
   Widget _panel(String title,IconData icon,List<Widget> children)=>Card(margin:EdgeInsets.zero,child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[Row(children:[Icon(icon,color:AppPalette.of(context).accent),const SizedBox(width:8),Expanded(child:Text(title,style:TextStyle(fontWeight:FontWeight.w900,fontSize:18,color:AppPalette.of(context).ink)))]),const SizedBox(height:14),...children])));
-  Widget _holdings(Map<String,dynamic> b){
-    final p=AppPalette.of(context);
-    final initial=billQuantities(b);
-    int pieces(Map? sizes)=>(sizes??{}).values.fold<int>(0,(n,v)=>n+(int.tryParse('$v')??0));
-    final rows=<({String name,int first,int issued,int returned,int out,String detail})>[];
-    for(final spec in [...materialCatalog,...woodCatalog]){
-      final wood=woodCatalog.contains(spec);
-      int count(String field)=>historyRows(b[field]).fold<int>(0,(n,h)=>n+(wood?
-        pieces(h['wood']?[spec.key]):int.tryParse("${h['items']?[spec.key]}")??0));
-      final current=wood?Map<String,int>.from(b['balance_wood'][spec.key]):<String,int>{};
-      final issued=(wood?pieces(parseWoodSizes(b[spec.key])):initial[spec.key]!)+count('additional_history');
-      rows.add((name:spec.label,first:issued-count('additional_history'),issued:issued,returned:count('return_history'),
-        out:physical(b,spec),
-        detail:current.isEmpty?'':'Rental sizes: ${woodToText(current)}'));
-    }
-    final active=rows.where((r)=>r.issued!=0||r.returned!=0).toList();
-    final unused=rows.where((r)=>r.issued==0&&r.returned==0);
-    Widget row(String label,String issued,String returned,String out,{String detail=''})=>Container(
-      decoration:BoxDecoration(border:Border(bottom:BorderSide(color:p.border))),
-      padding:const EdgeInsets.symmetric(vertical:13),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-        Row(children:[
-          Expanded(flex:36,child:Text(label,style:const TextStyle(fontWeight:FontWeight.w700))),
-          for(final item in [(20,issued),(27,returned),(17,out)])
-            Expanded(flex:item.$1,child:FittedBox(alignment:Alignment.centerRight,fit:BoxFit.scaleDown,
-              child:Text(item.$2,style:TextStyle(fontWeight:item.$1==17?FontWeight.w900:FontWeight.w500)))),
-        ]),
-        if(detail.isNotEmpty)Text(detail,style:Theme.of(context).textTheme.bodySmall)
-      ]));
-    Widget counts(int first,int extra,int back,int left)=>Wrap(spacing:12,runSpacing:6,children:[
-      for(final item in [('First',first,p.accent),('Added',extra,Colors.deepPurpleAccent),('Returned',back,p.positive),('Out',left,p.warning)])
-        Text('${item.$1} ${item.$2}',style:TextStyle(color:item.$3,fontWeight:FontWeight.bold)),
-    ]);
-    return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-      MidnightBalance(label:'With customer',amount:'${rows.fold<int>(0,(sum,r)=>sum+r.out)} pcs',
-        footer:Text('${rows.where((r)=>r.out>0).length} material types',style:const TextStyle(color:Colors.white))),
-      const SizedBox(height:10),
-      row('Material','Issued','Returned','Out'),
-      for(final r in active)Builder(builder:(ctx){
- final s=[...materialCatalog,...woodCatalog].firstWhere((s)=>s.label==r.name);
- final events=movements(b,s);
- int balance=0;
- final initial=events.where((m)=>m.kind=='Initial').fold<int>(0,(v,m)=>v+m.qty);
- final billed=woodCatalog.contains(s)?pieces(b['balance_wood'][s.key]):b['balance_qty'][s.key];
- final sizes=<String,int>{};
- final lines=<Widget>[];
- for(final m in events){
- balance+=m.qty;
- sizes[m.size]=(sizes[m.size]??0)+m.qty;
- final color=m.kind=='Initial'?Colors.purple:m.kind=='Return'?Colors.orange:Colors.blue;
- lines.add(ListTile(contentPadding:EdgeInsets.zero,leading:Icon(Icons.circle,size:13,color:color),title:Text("${m.kind} ${m.qty>0?'+':''}${m.qty}${m.size.isEmpty?'':' × ${m.size} ft'}"),subtitle:Text(displayDate(m.date)),trailing:Text('$balance pcs')));
- }
- return ExpansionTile(key:PageStorageKey('$billNo-material-${s.key}'),tilePadding:EdgeInsets.zero,childrenPadding:const EdgeInsets.only(bottom:12),title:row(r.name,'${r.issued}','${r.returned}','${r.out}'),subtitle:counts(r.first,r.issued-r.first,r.returned,r.out),children:[
- const Text('Date & movement                 Running balance'),...lines,
- _pair('Initial', '$initial'),_pair('Additional','${r.issued-initial}'),_pair('Total delivered','${r.issued}'),_pair('Returned','${r.returned}'),
- for(final size in sizes.entries)if(size.key.isNotEmpty)_pair('${size.key} ft × ${size.value} pcs','${(double.tryParse(size.key)??0)*size.value} ft'),
- ListTile(leading:const Icon(Icons.inventory_2,color:Colors.green),title:const Text('With customer'),trailing:Text('$balance pcs')),
- if(billed!=balance)_pair('Current rental quantity','$billed pcs'),
- ]);
- }),
-      if(active.isEmpty)const Text('No materials issued'),
-      if(active.isNotEmpty)GlassCard(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-        Text('Total · ${active.fold<int>(0,(v,r)=>v+r.issued)} issued',style:Theme.of(context).textTheme.titleMedium),
-        counts(active.fold<int>(0,(v,r)=>v+r.first),active.fold<int>(0,(v,r)=>v+r.issued-r.first),
-          active.fold<int>(0,(v,r)=>v+r.returned),active.fold<int>(0,(v,r)=>v+r.out)),
-      ])),
-      if(unused.isNotEmpty)ExpansionTile(key:PageStorageKey('$billNo-unused'),tilePadding:EdgeInsets.zero,title:Text('Show ${unused.length} unused materials'),
-        children:[for(final r in unused)row(r.name,'0','0','0')]),
-      ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.share_outlined),
-        title:const Text('Share statement'),trailing:const Icon(Icons.chevron_right),
-        onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>CustomerMaterialStatementScreen(customerBill:b))))
-    ]);
-  }
   Widget _cycle(CyclePaymentView view,Map<String,dynamic> bill,List<Map> cycles) {
     final c=view.cycle,p=AppPalette.of(context);
     final statusColor=view.pending<=0?p.positive:view.paid>0?p.warning:p.danger;
