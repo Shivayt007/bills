@@ -5,17 +5,47 @@ String boxCurrency(num value) => NumberFormat.currency(
   locale: 'en_IN', symbol: '₹', decimalDigits: value % 1 == 0 ? 0 : 2,
 ).format(value);
 
+class BoxExtras {
+  const BoxExtras({this.shutters=0,this.rate=0,this.daily=false,
+    this.height=0,this.charge=0,this.stagingDaily=false});
+  final int shutters;
+  final double rate,height,charge;
+  final bool daily,stagingDaily;
+  double shutterCost(int days)=>boxMoney(shutters*rate*(daily?days:1));
+  double stagingCost(int days)=>boxMoney(charge*(stagingDaily?days:1));
+  double total(int days)=>boxMoney(shutterCost(days)+stagingCost(days));
+  bool get active=>shutters!=0 || rate!=0 || height!=0 || charge!=0;
+  void validate(){
+    if(shutters<0 || !rate.isFinite || rate<0 || (shutters>0)!=(rate>0)){
+      throw const FormatException('Enter shutter quantity and price together.');
+    }
+    if(!height.isFinite || !charge.isFinite || height<0 || charge<0 || (height>0)!=(charge>0)){
+      throw const FormatException('Enter staging height and charge together.');
+    }
+  }
+  Map<String,dynamic> toMap()=>{'shutters':shutters,'rate':rate,'daily':daily,
+    'height':height,'charge':charge,'stagingDaily':stagingDaily};
+  factory BoxExtras.fromMap(Map? m)=>BoxExtras(
+    shutters:(m?['shutters'] as num?)?.toInt()??0,
+    rate:(m?['rate'] as num?)?.toDouble()??0,daily:m?['daily']==true,
+    height:(m?['height'] as num?)?.toDouble()??0,
+    charge:(m?['charge'] as num?)?.toDouble()??0,stagingDaily:m?['stagingDaily']==true);
+}
+
 class ColumnBoxItem {
+  final BoxExtras extras;
   const ColumnBoxItem({required this.type, required this.qty,
     required this.ratePerDay, this.width = 0, this.depth = 0, this.height = 0,
-    required this.amount});
+    this.extras=const BoxExtras(),required this.amount});
   final String type;
   final double width, depth, height, ratePerDay, amount;
   final int qty;
 
   factory ColumnBoxItem.calculate({required String type, required int qty,
       required double ratePerDay, required int days,
-      double width = 0, double depth = 0, double height = 0}) {
+      double width = 0, double depth = 0, double height = 0,BoxExtras extras=const BoxExtras()}) {
+    extras.validate();
+    if(extras.active && (type!="column_box" || qty<1)) throw const FormatException("Extras require a rented column box.");
     if (!['centring', 'column_box'].contains(type) || qty < 0 ||
         ratePerDay < 0 || days < 1 || width < 0 || depth < 0 || height < 0) {
       throw const FormatException('Invalid Column Box item.');
@@ -26,18 +56,18 @@ class ColumnBoxItem {
     }
     return ColumnBoxItem(type: type, qty: qty, ratePerDay: ratePerDay,
       width: width, depth: depth, height: height,
-      amount: boxMoney(qty * ratePerDay * days));
+      extras:extras, amount: boxMoney(boxMoney(qty * ratePerDay * days)+extras.total(days)));
   }
 
   factory ColumnBoxItem.fromMap(Map data) => ColumnBoxItem(
-    type: '${data['type']}', qty: (data['qty'] as num).toInt(),
+    extras:BoxExtras.fromMap(data['extras'] as Map?),type: '${data['type']}', qty: (data['qty'] as num).toInt(),
     ratePerDay: (data['ratePerDay'] as num).toDouble(),
     width: (data['width'] as num? ?? 0).toDouble(),
     depth: (data['depth'] as num? ?? 0).toDouble(),
     height: (data['height'] as num? ?? 0).toDouble(),
     amount: (data['amount'] as num).toDouble());
 
-  Map<String, dynamic> toMap() => {'type':type,'width':width,'depth':depth,
+  Map<String, dynamic> toMap() => {if(extras.active)'extras':extras.toMap(),'type':type,'width':width,'depth':depth,
     'height':height,'qty':qty,'ratePerDay':ratePerDay,'amount':amount};
   String get name => type == 'centring' ? 'Centring' : 'Column box';
   String get size => type == 'centring' ? '' :
@@ -59,6 +89,16 @@ class ColumnBoxBill {
   final double transport,labourUp,labourDown,advancePaid,amountPaid;
   final List<ColumnBoxItem> items;
   final double itemsTotal,grandTotal,balanceDue;
+
+  Iterable<({String name,String size,int qty,double amount})> get invoiceRows sync* {
+    for(final item in items){
+      final e=item.extras;
+      yield (name:item.name,size:item.size,qty:item.qty,amount:boxMoney(item.amount-e.total(days)));
+      String period(bool daily)=>daily?'$days day${days==1?"":"s"}':'One-time';
+      if(e.shutters>0) yield (name:'Shutters',size:period(e.daily),qty:e.shutters,amount:e.shutterCost(days));
+      if(e.height>0) yield (name:'Staging',size:'${boxDimension(e.height)} ft / ${period(e.stagingDaily)}',qty:1,amount:e.stagingCost(days));
+    }
+  }
 
   factory ColumnBoxBill.create({required String id,required String invoiceNo,
       required String createdAt,required String customerName,

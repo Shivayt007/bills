@@ -47,7 +47,7 @@ Future<Uint8List> buildColumnBoxPdf(ColumnBoxBill bill) async {
       pw.Container(color:navy,padding:const pw.EdgeInsets.all(8),
         child:pw.Row(children:[cell('ITEM',5,heading:true,left:true),
           cell('QTY',1,heading:true),cell('AMOUNT',3,heading:true)])),
-      ...bill.items.map((i)=>pw.Container(
+      ...bill.invoiceRows.map((i)=>pw.Container(
         padding:const pw.EdgeInsets.symmetric(horizontal:8,vertical:9),
         decoration:const pw.BoxDecoration(border:pw.Border(
           bottom:pw.BorderSide(color:PdfColors.grey300))),
@@ -190,7 +190,7 @@ class ColumnBoxInvoiceScreen extends ConsumerWidget {
                         style:TextStyle(color:Colors.white,fontWeight:FontWeight.w800))),
                       Expanded(flex:3,child:Text('AMOUNT',textAlign:TextAlign.right,
                         style:TextStyle(color:Colors.white,fontWeight:FontWeight.w800)))])),
-                    for(final item in bill.items) Padding(padding:const EdgeInsets.symmetric(vertical:8),
+                    for(final item in bill.invoiceRows) Padding(padding:const EdgeInsets.symmetric(vertical:8),
                       child:Row(children:[Expanded(flex:5,child:Column(
                         crossAxisAlignment:CrossAxisAlignment.start,children:[
                           Text(item.name,style:const TextStyle(fontWeight:FontWeight.w800)),
