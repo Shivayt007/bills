@@ -1,6 +1,8 @@
+import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'dart:convert';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:notification_listener_service/notification_listener_service.dart';
+import 'package:flutter/services.dart';
+import 'receipt_import.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workmanager/workmanager.dart';
@@ -17,6 +19,7 @@ const _paymentsKey='sa_detected_payments_v1';
 final _notifications=FlutterLocalNotificationsPlugin();
 
 class ReminderService {
+ static final incoming=ValueNotifier<int>(0);
   static String? pendingBillPayload;
   static void Function(String)? onBillTap;
   static void handleTap(String? payload){if(payload==null)return;pendingBillPayload=payload;onBillTap?.call(payload);}
@@ -26,30 +29,45 @@ class ReminderService {
     if(launch?.didNotificationLaunchApp==true)handleTap(launch?.notificationResponse?.payload);
     await Workmanager().initialize(reminderCallbackDispatcher);
     final android=_notifications.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+
+    await scan();
+
     await android?.requestNotificationsPermission();
-    NotificationListenerService.notificationsStream.listen((event) async {
-      final pkg=event.packageName??'';
-      const known={'com.google.android.apps.nbu.paisa.user':'GPay','net.one97.paytm':'Paytm','com.paytm.business':'Paytm','com.phonepe.app':'PhonePe','com.phonepe.app.business':'PhonePe','com.google.android.apps.messaging':'SMS','com.samsung.android.messaging':'SMS','com.android.mms':'SMS','com.dreamplug.androidapp':'CRED','com.pnbindia':'Bank','com.snapwork.hdfc':'Bank','com.csam.icici.bank.imobile':'Bank','com.sbi.lotusintouch':'Bank','com.axis.mobile':'Bank'};
-      final source=known[pkg];if(source==null||event.hasRemoved==true)return;
-      final text='${event.title??''} ${event.content??''}';
-      final lower=text.toLowerCase();
-      if(source=='SMS'&&!(lower.contains('credited')||lower.contains('received')))return;
-      if(RegExp(r'\b(otp|verification code|collect request|refund|reversed|failed|declined|pending|processing|debited|you paid|you sent|paid to|sent to|cashback|offer)\b').hasMatch(lower))return;
-      if(!(RegExp(r'\b(received|credited|paid you)\b').hasMatch(lower)))return;
-      final matches=RegExp(r'(?:₹|\bINR\b|\bRs\.?)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)(?![0-9.])',caseSensitive:false).allMatches(text).toList();
-      if(matches.length!=1)return;
-      final amount=double.tryParse(matches.single.group(1)!.replaceAll(',',''));if(amount==null||amount<=0||amount>100000000)return;
-      final ref=RegExp(r'(?:UPI\s*(?:ref(?:erence)?|txn|transaction)?|UTR|ref(?:erence)?(?:\s*(?:no|number))?|transaction\s*(?:id|no))\s*[:.#-]?\s*([0-9]{10,22})',caseSensitive:false).firstMatch(text)?.group(1)??'';
-      final prefs=await SharedPreferences.getInstance();final list=(jsonDecode(prefs.getString(_paymentsKey)??'[]') as List).cast<Map>().map((m)=>Map<String,dynamic>.from(m)).toList();
-      if(list.any((x)=>(ref.isNotEmpty&&x['reference']==ref)||(x['text']==text&&DateTime.now().millisecondsSinceEpoch-(x['receivedAt'] as int)<120000)))return;
-      final item={'id':'${DateTime.now().microsecondsSinceEpoch}','amount':amount,'source':source=='SMS'?'Bank':source,'reference':ref,'receivedAt':DateTime.now().millisecondsSinceEpoch,'text':text,'dismissed':false};list.add(item);if(list.length>1000)list.removeRange(0,list.length-1000);await prefs.setString(_paymentsKey,jsonEncode(list));
-      await _notifications.show(id:item['id'].hashCode,title:'Payment detected · ${moneyLabel(amount)}',body:'$source · Tap the app to assign it',notificationDetails:const NotificationDetails(android:AndroidNotificationDetails('detected_payments','Detected payments',importance:Importance.defaultImportance,priority:Priority.defaultPriority)));
-    });
   }
-  static Future<bool> paymentPermission() => NotificationListenerService.isPermissionGranted();
-  static Future<bool> requestPaymentPermission() => NotificationListenerService.requestPermission();
-  static Future<List<Map<String,dynamic>>> candidates() async {final p=await SharedPreferences.getInstance();return (jsonDecode(p.getString(_paymentsKey)??'[]') as List).cast<Map>().map((x)=>Map<String,dynamic>.from(x)).where((x)=>x['dismissed']!=true).toList();}
-  static Future<void> dismiss(String id) async {final p=await SharedPreferences.getInstance();final list=(jsonDecode(p.getString(_paymentsKey)??'[]') as List).cast<Map>().map((x)=>Map<String,dynamic>.from(x)).toList();for(final x in list){if(x['id']==id)x['dismissed']=true;}await p.setString(_paymentsKey,jsonEncode(list));await _notifications.cancel(id:id.hashCode);}
+  static const bridge=MethodChannel('sa/receipts');
+  static Future<bool> paymentPermission() async => await bridge.invokeMethod<bool>('allowed')??false;
+  static Future<bool> requestPaymentPermission() async => await bridge.invokeMethod<bool>('settings')??false;
+  static Future<int> insert(List<Map<String,dynamic>> rows) async =>
+    await bridge.invokeMethod<int>('insert',jsonEncode(rows))??0;
+  static Future<void> scan({bool reconnect=false}) async {
+    final p=await SharedPreferences.getInstance();
+    final old=p.getString(_paymentsKey);
+    if(old!=null){
+      await insert((jsonDecode(old) as List).cast<Map<String,dynamic>>());
+      await p.remove(_paymentsKey);
+    }
+    await bridge.invokeMethod<bool>(reconnect?'reconnect':'scan');
+  }
+  static Future<List<Map<String,dynamic>>> receipts() async =>
+    (jsonDecode(await bridge.invokeMethod<String>('read')??'[]') as List).cast<Map<String,dynamic>>();
+  static Future<List<Map<String,dynamic>>> candidates() async {
+    final all=await receipts();
+    final visible=<Map<String,dynamic>>[];
+    final amounts=<num,List<Map<String,dynamic>>>{};
+    for(final item in all){
+      (amounts[item['amount'] as num]??=[]).add(item);
+    }
+    for(final item in all.where((r)=>r['dismissed']!=true)){
+      final match=amounts[item['amount']]!.where((other)=>possibleMatch(item,other)).firstOrNull;
+      visible.add({...item,if(match!=null)'warning':"Possible duplicate · ${match['source']} ${match['dismissed']==true?'(already reviewed)':''}"});
+    }
+    return visible;
+  }
+  static Future<void> dismiss(String id)async{
+    await bridge.invokeMethod<bool>('hide',id);
+    incoming.value++;
+  }
+
   static Future<List<Map<String,dynamic>>> history() async {final p=await SharedPreferences.getInstance();return (jsonDecode(p.getString(_historyKey)??'[]') as List).cast<Map>().map((x)=>Map<String,dynamic>.from(x)).toList();}
   static Future<Map<String,List<Map<String,dynamic>>>> currentCategories() async {final p=await SharedPreferences.getInstance();final rows=(jsonDecode(p.getString(_rowsKey)??'[]') as List).cast<Map>().map((x)=>Map<String,dynamic>.from(x)).toList();final now=DateTime.now().toUtc();return reminderCategories(rows,shopDay(now));}
   static Future<void> saveBillSnapshot(List<Map<String,dynamic>> rows) async {final p=await SharedPreferences.getInstance();await p.setString(_rowsKey,jsonEncode(rows));}
@@ -70,3 +88,16 @@ class ReminderService {
 @pragma('vm:entry-point') void reminderCallbackDispatcher(){Workmanager().executeTask((task,inputData)async{await _notifications.initialize(settings:const InitializationSettings(android:AndroidInitializationSettings('@mipmap/ic_launcher')));final prefs=await SharedPreferences.getInstance();if(!(prefs.getBool(_enabledKey)??false))return true;final raw=(jsonDecode(prefs.getString(_rowsKey)??'[]') as List).cast<Map>().map((x)=>Map<String,dynamic>.from(x)).toList();final now=DateTime.now().toUtc();final today=shopDay(now);final groups=reminderCategories(raw,today);final overdue=(groups['pending']??[]).where((x)=>'${x['date']??''}'.compareTo(dateKey(today))<0).toList();final todayDue=groups['today']??[];final upcoming=groups['upcoming']??[];final combined=[...overdue,...todayDue,...upcoming];final history=(jsonDecode(prefs.getString(_historyKey)??'[]') as List).cast<Map>().map((x)=>Map<String,dynamic>.from(x)).toList();final key='${dateKey(today)}:';final byCustomer=<String,List<Map<String,dynamic>>>{};for(final row in combined){final customer='${row['mobile']??''}'.replaceAll(RegExp(r'\D'),'');byCustomer.putIfAbsent(customer.isEmpty?'${row['billNo']}':customer,()=>[]).add(row);}for(final entry in byCustomer.entries){final id=entry.key;if(history.any((x)=>x['key']=='$key$id'))continue;final text=entry.value.map((row){final kind=row['category']=='upcoming'?'Upcoming':row['category']=='today'?'Due today':'Pending';return '$kind · ${row['name']} · Bill #${row['billNo']} · ${moneyLabel(row['balance'])}';}).join('\n');final name='${entry.value.first['name']}';await _notifications.show(id:id.hashCode,title:'$name · Payment reminder',body:text,payload:jsonEncode({'billNo':entry.value.first['billNo'],'isCustom':entry.value.first['isCustom']==true}),notificationDetails:const NotificationDetails(android:AndroidNotificationDetails('rental_payment_reminders','Daily customer reminders',importance:Importance.defaultImportance,priority:Priority.defaultPriority)));history.add({'key':'$key$id','name':name,'text':text,'date':dateKey(today),'bills':entry.value.map((r)=>{'billNo':r['billNo'],'isCustom':r['isCustom']==true}).toList()});}if(history.length>2000)history.removeRange(0,history.length-2000);await prefs.setString(_historyKey,jsonEncode(history));return true;});}
 
 // Workmanager task's isolate does not have Riverpod; this proxy prevents accidental use there.
+
+double? creditAmount(String source,String text){
+      final lower=text.toLowerCase();
+      if(source=='SMS'&&!(lower.contains('credited')||lower.contains('received')))return null;
+      if(RegExp(r'\b(otp|verification code|collect request|refund|reversed|failed|declined|pending|sent successfully|withdrawn|transferred to|paid by you|processing|debited|you paid|you sent|paid to|sent to|cashback|offer)\b').hasMatch(lower))return null;
+      if(!(RegExp(r'\b(received|credited|paid you|payment successful from)\b').hasMatch(lower)))return null;
+      final transaction=text.split(RegExp(r'\b(?:avl|avail(?:able)?|a/c|current|closing|total)?\.?\s*bal(?:ance)?\b',caseSensitive:false)).first;
+      if(!RegExp(r'\b(received|credited|paid you|payment successful from)\b',caseSensitive:false).hasMatch(transaction))return null;
+      final matches=RegExp(r'(?:₹|\bINR\b|\bRs\.?)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)(?![0-9]|\.\d)',caseSensitive:false).allMatches(transaction).toList();
+      if(matches.isEmpty||matches.map((m)=>m.group(1)).toSet().length!=1)return null;
+      final amount=double.tryParse(matches.first.group(1)!.replaceAll(',',''));if(amount==null||amount<=0||amount>100000000)return null;
+return amount;
+}

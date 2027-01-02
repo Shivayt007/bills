@@ -8,7 +8,7 @@ This README is the project handoff and a platform-neutral behavior specification
 
 | Area | Current behavior | Source |
 | --- | --- | --- |
-| Home | Active rental outstanding, received, due today, recent bills and direct bill navigation | `lib/features/home/` |
+| Home | Collection Centre, oldest unpaid cycle, projected seven-day renewals, physical pieces out, outstanding and recent bills | `lib/features/home/` |
 | Bills | Search and status filters; create rental, custom shop or Column Box bill | `lib/features/billing/presentation/bills_screen.dart`, `home_shell.dart` |
 | Rental form | Editable bill number, customer/site, start date, cycle length, material quantities/rates, wood sizes/per-foot rates, transport/handling, refundable advance, review before save | `lib/features/billing/presentation/bill_form_screen.dart` |
 | Bill details | Fixed Summary, Cycles, Materials and Payments tabs with a persistent Invoice shortcut. Total due/paid/pending with oldest unpaid cycle, pending periods with dates and remaining amounts, per-cycle Paid/Partly paid/Pending status and preselected payment/invoice actions, customer-wide open-bill summary, material activity timeline, quick actions and password-protected edit/close/delete menu | `lib/features/billing/presentation/bill_detail_screen.dart`, `domain/bill_detail_view.dart` |
@@ -20,7 +20,7 @@ This README is the project handoff and a platform-neutral behavior specification
 | Alerts | Overdue, due today, upcoming seven days, detected-payment suggestions and reminder history; links to exact bills | `lib/features/notifications/` |
 | More/Admin | Daily-reminder and payment-detection controls, appearance, inventory, invoice terms, file backup/restore, account and admin-only reset | `lib/features/home/presentation/home_shell.dart`, `admin/` |
 
-Phone navigation: **Home / Bills / Customers / Inventory / More**. Reports, Cash book, Notifications, Slips and Admin open from More. Wider layouts use a navigation rail. Appearance supports system, light and dark themes.
+Phone navigation: **Home / Bills / Create / Customers / More**. Reports, Cash book, Notifications, Slips and Admin open from More. Wider layouts use a navigation rail. Appearance supports system, light and dark themes.
 
 ## Repository map
 
@@ -43,11 +43,11 @@ Phone navigation: **Home / Bills / Customers / Inventory / More**. Reports, Cash
 ## Setup, authentication and release
 
 1. Install Flutter **3.47.0**, its bundled Dart SDK, Android SDK and JDK 17. Run `flutter pub get` at the repository root.
-2. The production Android application ID is `com.satraders.billing`; `android/app/google-services.json` identifies the production Firebase Android app. On the `test-apk` branch, debug builds add the `.test` suffix, use application ID `com.satraders.billing.test`, and load `android/app/src/debug/google-services.json` for the isolated `sa-traders-test` Firebase project. This allows the TEST APK to be installed beside production. Never commit Auth passwords or release signing material.
+2. Keep the Android application ID `com.satraders.billing`. `android/app/google-services.json` identifies the existing Firebase Android app. Configure Firebase for your own deployment; never commit Auth passwords or release signing material.
 3. Enable **Email/Password** in Firebase Authentication and provision the shop account. The old local `admin / shiva` lock is not the Flutter login. Set a trusted Firebase Auth custom claim `admin: true` for admin-only UI actions if needed.
 4. Before deploying firestore.rules, assign admin=true to the owner and staff=true only to trusted billing staff in Firebase Authentication, refresh sessions, and test permissions. Unclaimed accounts will be denied. Staff can read shop records and write sales, expenses, sequences and receipts. Admin controls deletes, stock, terms and restore. APK builds do not deploy rules or set claims.
 5. Run `dart format lib test`, `flutter analyze --no-fatal-infos --no-fatal-warnings`, `flutter test` and `flutter run` for a development device.
-6. Push to `flutter-native-port` or dispatch **Flutter native billing app** in GitHub Actions for production. To build the isolated test APK, push to `test-apk` or dispatch **Build S.A Traders TEST APK**. The test workflow runs format/analyze/tests, builds a debug APK using `sa-traders-test`, verifies package ID `com.satraders.billing.test`, and uploads `sa-traders-test-apk`. No Firebase password, service-account key or signing key is required for this test build. The production workflow still requires `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD` for the existing signing key.
+6. Push to `flutter-native-port` or dispatch **Flutter native billing app** in GitHub Actions. CI pins Flutter 3.47.0 and Temurin JDK 17 (the runner default Java can be too new for Gradle 8.14.3), formats/analyzes/tests, builds a signed APK, verifies its signature and uploads `sa-traders-flutter-release-apk`. Set GitHub secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` for the **existing signing key**. Extract and install `app-release.apk`, not the artifact ZIP. A `[preview]` commit skips signing/APK.
 
 The current Flutter release targets Android. The old wrapper has other workflows; do not confuse their artifacts. `pubspec.yaml` and `android/app/build.gradle` have separate version metadata; inspect both for releases.
 
@@ -124,14 +124,14 @@ Port the exact rounding points, event ordering, cycle boundaries and field defau
 
 - `ReminderService.refreshFromCloud()` hydrates open rental/custom bills and caches an on-device reminder snapshot with future cycles. `reminderCategories()` yields pending, due today and next-seven-days entries when charges are uncovered. Overdue means pending with a date before today.
 - Optional Workmanager/local notifications use that **last cached snapshot**, group by phone/customer, suppress duplicates once per calendar day and keep up to 2,000 device-history records. The background isolate does not fetch live Firestore data; foreground activity refreshes the snapshot. Android permission and scheduling affect delivery.
-- Optional Android notification-listener access recognizes selected bank/UPI/SMS apps, excludes outgoing/failed/OTP/offer-like text, accepts exactly one positive currency amount, deduplicates by reference or recent text and keeps up to 1,000 local suggestions. **Detection never records a payment automatically**; a user reviews and assigns it. Controls live in More; suggestions/history in Notifications.
+- Enable Android notification access again after upgrading the listener in More → Payment detection. Supported bank, messaging and UPI credit alerts are captured by ReceiptListener into device-private SQLite. Notifications → Payments shows access state, active rescan, reconnect, duplicate warnings, dismissal and manual allocation. Clearing an alert does not erase a stored receipt. Missed alerts already dismissed cannot be recovered via rescan. No SMS inbox permission. Local receipt history including dismissed references remains until app data is cleared or the app is removed. Use on a trusted shop device.
 - WhatsApp cards preview editable text and open `wa.me` via `url_launcher`; the user sends it. The Flutter app does not embed a bearer token or silently send. `whatsapp-reminders/` is a separately deployable Node service.
 
 ## UI, invoices and shop identity
 
 `lib/core/theme/app_theme.dart` defines Midnight violet `#5741CB`, lavender `#BBAAFF`, light canvas `#F7F6FF`, dark canvas `#09091D`, Roboto, Material 3, spacing 4/8/12/16/24/32, 16-pixel control and 22-pixel card radii. `glass_design.dart` provides restrained glass surfaces and pill controls. Maintain contrast in both themes and horizontal scrolling for spreadsheet tables; see `docs/flutter-design-system.md`.
 
-Rental invoices display S.A Traders, `Vijayanagaram, Gandhi Street, Medavakkam, Chennai`, phones `7904846694 / 9790894776`, customer/site, selected cycle dates, item/qty/amount, payments, pending and configurable terms (`settings/terms_invoice`). An upcoming cycle is an **advance preview** and is not added to due until it starts. PDF/image export uses the selected cycle. Column Box invoices show item/qty/amount, size beneath box names, transport/labour/advance/balance; no per-piece rates.
+Rental invoices display S.A Traders, `Vijayanagaram, Gandhi Street, Medavakkam, Chennai`, phones `7904846694 / 9790894776`, customer/site, selected cycle dates, item/qty/amount, payments, pending and configurable terms (`settings/terms_invoice`). An upcoming cycle is an **advance preview** and is not added to due until it starts. PDF/image export shows unpaid earlier periods of this bill and the total through the selected cycle. Upcoming previews separate current debt and estimated renewal. Deposits stay separate. Column Box invoices show item/qty/amount, size beneath box names, transport/labour/advance/balance; no per-piece rates.
 
 ## Tests and safe changes
 
@@ -160,9 +160,35 @@ These are **proposed follow-ups, not shipped features or release promises**. Upd
 
 **Default documentation rule:** Every future project update must update this README in the same commit/PR: shipped feature status, affected screens, Firestore fields, calculations, tests, setup/build and roadmap. For maintenance-only work add a changelog entry explaining the change. `AGENTS.md` makes this the default for coding agents. This is a living specification, not an automatic reflection of uncommitted code.
 
+## TEST branch
+
+On test-apk, More → About shows the installed Android version and build number. Use the Build S.A Traders TEST APK workflow for release-mode ARM64 testing. It sets SA_TEST_APK=true, uses the debug signing key and test configuration, and verifies com.satraders.billing.test and sa-traders-test. Use only test credentials. A new runner signing key may prevent in-place upgrades.
+
 ## Documentation changelog
 
-- TEST workflow now builds ARM64 release mode with temporary debug signing, SA_TEST_APK=true and the debug Firebase file copied to src/release on the runner only. Verify package, signature and project before upload. Rate fields own their controllers. Notification setup follows first paint.
+- Synced production through 84bba61 and added installed version details for TEST. No data migration.
+
+- Bill → Materials shows one physical piece-count summary with totals and Returns / Deliveries buttons. Dated histories distinguish first and added deliveries, including timber sizes. Share statement exports the selected bill as PDF, image pages or print. All customer bills keeps the separate customer holdings view. No database, rent, setup or signing changes.
+
+- Payable input validates positive amounts to two decimal places before saving.
+
+- Notifications → Payments → Assign or split and manual customer splits support one third-party payable alongside several bill payments and customer credit. The existing settings split receipt stores optional payable {name, mobile, reason, amount, due, status, paid_at, paid_by}. The amount is excluded from rent and credit. Home → Money to give and More → Payables show pending and paid entries. Mark as paid records a completed transfer with no cash-book expense or money movement.
+- Rental and custom payment history opens individual or overall receipts, shareable as PNG or PDF through the system share sheet, with printing. Received includes the full transfer once per receipt on the selected bill. Only its applied portion counts toward that bill. Current balance and total paid are as of viewing. Notification capture dates use shop time and statement rows use the imported date. No changes to signing or rental formulas.
+
+- Rental Charges groups outbound and inbound trips, rates and live subtotals in responsive cards. Handling and refundable deposit remain separate. Custom bills and slips use a five-second confirmation countdown with Undo and Delete now, independent of notification duration. Column Box undo expires automatically. No changes to billing calculations, Firestore fields or signing.
+
+- Android native offline capture replaces the live Flutter notification subscription. Existing local suggestions migrate on startup. A CSV review accepts UTF-8 comma-separated Date (dd/MM/yyyy, dd-MM-yyyy or yyyy-MM-dd), Credit, Reference (6–40 letters/digits/dashes/underscores) and optional Narration, up to 5,000 rows and 2 MB. Only import incoming transactions for this shop. Known local references are skipped. Similar amount and time pairs require review. Statement allocations use the statement date. No automatic posting, new cloud collections or changes to rent.
+
+- Home search opens all bill types. Inventory is on Home and More. Create opens rental, custom, column box, delivery, return or collection workflows. Swipe an open unsettled rental right to edit, pull to refresh and use Undo during the shared delete control's five-second delay.
+- More offers optional Android 11+ biometric or device credential unlock on launch and after backgrounding. Keep a device credential enrolled. Network status reflects Android connectivity, not confirmation of cloud writes.
+- Refined dark surfaces, typography, loading placeholders and section colours. Summary expands earlier balances. Statements use existing allocations and show any reconciliation adjustment on the latest bill. No schema, payment posting or signing changes.
+
+- Home → Collection Centre searches open rental bills by name, number, site or phone. Age uses the oldest unpaid cycle start in shop time. Filter today, 1–7 days, 8+ days, paid or projected next starts within seven days with material outside. Call or review a WhatsApp draft manually, open payments or inspect holdings. Existing scheduled notifications are unchanged.
+- Materials shows colour-labelled initial, additional, returned and outstanding pieces per item and in total. No changes to stored fields, rent, payment allocation, setup or signing.
+
+- Consolidated customer contact details in the bill header. Separated dashboard, material and cycle expansion state from scroll offsets and added an empty activity message.
+
+- Production Flutter update: Materials expands physical movement totals (initial + additions − returns), separately from cycle quantities. Customer tabs are Bills, Materials, Ledger (including deposits), Receipts. Home adds rental attention, physical availability, daily activity and six-month collections. Added confirmed custom bill and slip deletion (permanent, does not reverse linked activity), visible Box delete with Undo, tinted headings and rate editor lifecycle fix. Payment suggestions queue locally for Paytm and Kotak with balance filtering and manual assignment. Notification setup follows first frame. No schema, rules or signing changes.
 
 ### 2.6.0 (36) · Mobile workspace and accounts
 - Handle missing stock maps and preserve tap feedback inside shared surfaces.

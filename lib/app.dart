@@ -1,3 +1,4 @@
+import 'core/widgets/device_guard.dart';
 import 'features/admin/domain/recovery.dart';
 import 'dart:convert';
 import 'features/billing/presentation/bill_navigation.dart';
@@ -25,6 +26,7 @@ class SATradersApp extends ConsumerWidget {
     }else{ReminderService.onBillTap=null;}
     return ValueListenableBuilder<ThemeMode>(valueListenable: appThemeController,
       builder: (context, mode, _) => MaterialApp(
+      builder:(context,child)=>DeviceGuard(child:child!),
       navigatorKey:billNavigatorKey,title:'S.A Traders', debugShowCheckedModeBanner:false, theme:buildTheme(),
       darkTheme: buildTheme(Brightness.dark), themeMode: mode,
       home:auth.when(data:(user)=>user==null?const LoginScreen():RecoveryHost(key:ValueKey(user.uid),uid:user.uid,child:const HomeShell()),loading:()=>const _Loading(),error:(e,_)=>_Error(message:'Authentication could not start: $e'))));

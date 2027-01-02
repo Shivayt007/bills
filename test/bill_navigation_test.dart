@@ -1,3 +1,4 @@
+import '../lib/core/widgets/common.dart' show DeleteRecordButton;
 import 'dart:ui' as ui;
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -34,6 +35,8 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(app(const BillDetailScreen(billNo:'2504'),fetched:bill));
     await tester.pumpAndSettle();
+    expect(find.text('Customer details'),findsNothing);
+    expect(find.text('9361354349'),findsOneWidget);
     final list=find.byKey(const PageStorageKey('bill-2504-summary'));
     await tester.drag(list,const Offset(0,-1100));
     await tester.pumpAndSettle();
@@ -76,7 +79,7 @@ void main() {
       expect(find.text('Receive payment'), findsOneWidget);
       for (final entry in const {
         'Cycles': 'Rental cycles',
-        'Materials': 'With customer',
+        'Materials': 'Still at site',
         'Payments': 'Payment history',
         'Summary': 'Amount due',
       }.entries) {
@@ -90,7 +93,10 @@ void main() {
         expect(find.text('Return items').hitTestable(),findsOneWidget);
         if (entry.key == 'Materials') {
           expect(find.text('Return items'), findsOneWidget);
-          expect(find.text('Issued'), findsOneWidget);
+          expect(find.text('Sent'), findsOneWidget);
+          expect(find.text('At site'),findsOneWidget);
+          expect(find.text('300 pcs'),findsOneWidget);
+          expect(find.text('No returns recorded'),findsOneWidget);
         }
         expect(tester.takeException(), isNull);
       }
@@ -112,6 +118,59 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(),isNull);
   });
+  testWidgets('Custom bill deletion supports undo, timeout and immediate confirmation', (tester) async {
+    int deletes = 0;
+    await tester.pumpWidget(app(Scaffold(body: DeleteRecordButton('custom bill #C1', () async {
+      deletes++;
+    }))));
+    Future<void> begin() async {
+      await tester.tap(find.byTooltip('Delete custom bill #C1'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete'));
+      await tester.pump();
+    }
+    await begin();
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 6));
+    expect(deletes, 0);
+    await begin();
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(deletes, 1);
+    expect(find.text('Undo'), findsNothing);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsNothing);
+    await begin();
+    await tester.tap(find.text('Delete now'));
+    await tester.pumpAndSettle();
+    expect(deletes, 2);
+  });
+
+  testWidgets('Trip cards update independently on a narrow phone', (tester) async {
+    tester.view.physicalSize = const Size(320, 850);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(app(BillFormScreen(initialBill: {
+      ...bill, 'transport_up_charge': 1500, 'transport_down_charge': 400,
+      'transport_up_trips': 1, 'transport_down_trips': 0,
+    })));
+    await tester.pumpAndSettle();
+    for (final label in ['Continue to materials','Continue to charges']) {
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+    }
+    String subtotal(String key) => tester.widget<Text>(find.byKey(ValueKey('subtotal-$key'))).data!;
+    expect(subtotal('up'),'₹1,500.00');
+    await tester.tap(find.byTooltip('Add one Outbound'));
+    await tester.pumpAndSettle();
+    expect(subtotal('up'),'₹3,000.00');
+    expect(subtotal('down'),'₹0.00');
+    expect(tester.takeException(),isNull);
+  });
+
   testWidgets('Material stepper updates the first-cycle estimate without changing the rate',(tester)async{
     tester.view.physicalSize=const Size(390,1400);
     tester.view.devicePixelRatio=1;

@@ -35,14 +35,21 @@ void main() {
     expect(data.total, 6675);
     expect(data.paid, 0);
     expect(data.pending, 6675);
+    expect(data.statement.previous,3534);
+    expect(data.statement.current,6675);
+    expect(data.statement.payable,10209);
     final previous = InvoiceData(bill, cycleIndex: 1);
     expect(previous.total, 6675);
     expect(previous.paid, 3141);
     expect(previous.pending, 3534);
+    expect(previous.statement.payable,3534);
+    expect(previous.statement.earlier,isEmpty);
     final upcoming = InvoiceData(bill, cycleIndex: 3);
     expect(upcoming.isUpcoming, isTrue);
     expect(upcoming.cycle['start_date'], '2026-11-16');
     expect(upcoming.total, 6675);
+    expect(upcoming.statement.payable,10209);
+    expect(upcoming.summary,contains(('Estimated after renewal',16884.0)));
     expect(upcoming.paid, 0);
     expect(bill['total_due'], 13350); // advance preview never changes Firestore debt
     expect(upcoming.paymentRows, isEmpty);

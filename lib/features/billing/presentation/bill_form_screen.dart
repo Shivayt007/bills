@@ -388,12 +388,56 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
         ]else if(parseWoodSizes(c[spec.key]!.text).isNotEmpty)Text(c[spec.key]!.text),
       ])));
   }
-  Widget trip(String key,String label)=>Padding(padding:const EdgeInsets.only(bottom:12),
-    child:Wrap(spacing:10,runSpacing:8,crossAxisAlignment:WrapCrossAlignment.center,children:[
-      SizedBox(width:82,child:Text(label)),
-      _quantityControl(MaterialSpec(key,label,'transport_${key}_trips','transport_${key}_charge',0)),
-      SizedBox(width:126,child:_field('transport_${key}_charge','₹ / trip',number:true,decimal:true))
-    ]));
+  Widget trip(String key, String label) {
+    final p = AppPalette.of(context);
+    final qty = 'transport_${key}_trips';
+    final rate = 'transport_${key}_charge';
+    final outbound = key == 'up';
+    final color = outbound ? p.accent : p.positive;
+    final counter = _quantityControl(MaterialSpec(key, label, qty, rate, 0));
+    final price = _field(rate, '₹ / trip', number: true, decimal: true);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: GlassCard(padding: const EdgeInsets.all(14), child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(children: [
+            CircleAvatar(radius: 18, backgroundColor: color.withAlpha(28),
+              child: Icon(outbound ? Icons.local_shipping_outlined : Icons.assignment_return_outlined,
+                color: color, size: 20)),
+            const SizedBox(width: 10),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(label, style: Theme.of(context).textTheme.titleMedium),
+              Text(outbound ? 'Shop to site' : 'Site to shop',
+                style: Theme.of(context).textTheme.bodySmall),
+            ])),
+            Flexible(child: AnimatedBuilder(animation: estimateChanges,
+              builder: (_, __) => FittedBox(fit: BoxFit.scaleDown,
+                child: Text(moneyLabel(amount(qty) * amount(rate)),
+                  key: ValueKey('subtotal-$key'),
+                  style: TextStyle(color: color, fontSize: 18, fontWeight: FontWeight.w700))))),
+          ]),
+          const SizedBox(height: 18),
+          LayoutBuilder(builder: (context, size) {
+            if (size.maxWidth < 244 || MediaQuery.textScalerOf(context).scale(14) > 18) {
+              return Column(children: [
+                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [const Flexible(child: Text('Trips')), counter]),
+                const SizedBox(height: 14),
+                price,
+              ]);
+            }
+            return Row(children: [
+              Column(children: [counter, const SizedBox(height: 3),
+                Text('Trips', style: Theme.of(context).textTheme.bodySmall)]),
+              const SizedBox(width: 12),
+              Expanded(child: price),
+            ]);
+          }),
+        ],
+      )),
+    );
+  }
   Widget breakdown()=>AnimatedBuilder(animation:estimateChanges,builder:(_,__){
     final trips=amount('transport_up_trips')*amount('transport_up_charge')+
       amount('transport_down_trips')*amount('transport_down_charge');
@@ -528,12 +572,22 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
           ]else if(step==2)...[
             const SectionTitle('Transport'),
             trip('up','Outbound'),trip('down','Inbound'),
-            const SectionTitle('Handling'),
-            Row(children:[Expanded(child:_field('loading_charge','Loading ₹',number:true,decimal:true)),
-              const SizedBox(width:10),Expanded(child:_field('unloading_charge','Unloading ₹',number:true,decimal:true))]),
-            const SectionTitle('Refundable deposit'),
-            _field('advance_amount','Deposit ₹',number:true,decimal:true),
-            const Text('Kept separate from rent.'),
+            GlassCard(padding: const EdgeInsets.all(14), child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text('Handling', style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 16),
+                Row(children: [
+                  Expanded(child: _field('loading_charge','Loading ₹',number:true,decimal:true)),
+                  const SizedBox(width: 10),
+                  Expanded(child: _field('unloading_charge','Unloading ₹',number:true,decimal:true)),
+                ]),
+                const Divider(height: 32),
+                Text('Refundable deposit', style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 16),
+                _field('advance_amount','Deposit ₹',number:true,decimal:true),
+                const SizedBox(height: 6),
+                Text('Kept separate from rent.', style: Theme.of(context).textTheme.bodySmall),
+              ])),
             const SizedBox(height:16),breakdown(),
           ]else ...[
             GlassCard(child:Column(children:[

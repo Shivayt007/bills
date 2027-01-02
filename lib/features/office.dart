@@ -1,3 +1,4 @@
+import 'billing/domain/movements.dart';
 import 'customer_book.dart';
 import 'column_box/data/column_box_repository.dart';
 import 'column_box/presentation/column_box_invoice_screen.dart';
@@ -81,10 +82,12 @@ class Ledger extends ConsumerWidget{
       }else{openBill(context,"${b['bill_no']}",isCustom:b['kind']=='Shop');}
     }
     return Scaffold(appBar:AppBar(title:Text("${first['name']}"),actions:[
+      if(number.isNotEmpty)IconButton(tooltip:'Call',icon:const Icon(Icons.call_outlined),onPressed:()=>launchUrl(Uri(scheme:'tel',path:number))),
       IconButton(tooltip:'Share statement',icon:const Icon(Icons.share_outlined),onPressed:()=>shareText(summary))]),
       body:DefaultTabController(length:4,child:NestedScrollView(headerSliverBuilder:(_,__)=>[SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.all(16),child:Column(children:[
  MidnightBalance(label:balanceLabel,amount:moneyLabel(due),footer:Text('$number  ·  ${bills.length} ${bills.length==1?"bill":"bills"}',style:const TextStyle(color:Colors.white))),
- const SizedBox(height:18),
+ DetailLine('Refundable advance held',moneyLabel(held)),
+ const SizedBox(height:12),
  Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
  if(number.isNotEmpty&&collectible) AccountAction(Icons.payments_outlined,'Receive payment',()=>manualReceipt(context,number)),
  if(number.length==10||number.length==12) AccountAction(Icons.chat_outlined,'WhatsApp',()async{
@@ -93,16 +96,24 @@ class Ledger extends ConsumerWidget{
         }),
  if(rentals.isNotEmpty)AccountAction(Icons.inventory_2_outlined,'Materials',()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>CustomerMaterialStatementScreen(customerBill:rentals.first))))
  ])])))],body:Column(children:[
- const TabBar(isScrollable:true,tabAlignment:TabAlignment.start,labelPadding:EdgeInsets.symmetric(horizontal:12),tabs:[Tab(text:'Bills'),Tab(text:'Payments'),Tab(text:'Deposits'),Tab(text:'Receipts')]),
+ const TabBar(isScrollable:true,tabAlignment:TabAlignment.start,labelPadding:EdgeInsets.symmetric(horizontal:12),tabs:[Tab(text:'Bills'),Tab(text:'Materials'),Tab(text:'Ledger'),Tab(text:'Receipts')]),
  Expanded(child:TabBarView(children:[
  ListView(padding:const EdgeInsets.all(12),children:[
  DetailLine('Total billed',moneyLabel(sumField(bills,'total_due'))),
  DetailLine('Payments & box advances',moneyLabel(sumField(bills,'total_paid'))),
- for(final b in bills)AccountRow("${b['kind']} #${b['bill_no']}","${b['place']??''}\nPaid ${moneyLabel(b['total_paid'])}",moneyLabel(b['pending']),b['pending']==0?'Settled':'Due',()=>open(b),settled:b['pending']==0),
+ const SectionTitle('Open bills'),
+ for(final b in bills.where((b)=>b['status']!='closed'))AccountRow("${b['kind']} #${b['bill_no']}","${b['place']??''}\nPaid ${moneyLabel(b['total_paid'])}",moneyLabel(b['pending']),b['pending']==0?'Settled':'Due',()=>open(b),settled:b['pending']==0),
+ if(bills.any((b)=>b['status']=='closed'))ExpansionTile(title:const Text('Closed bills'),children:[
+ for(final b in bills.where((b)=>b['status']=='closed'))AccountRow("${b['kind']} #${b['bill_no']}","${b['place']??''}\nPaid ${moneyLabel(b['total_paid'])}",moneyLabel(b['pending']),b['pending']==0?'Settled':'Due',()=>open(b),settled:b['pending']==0)]),
+ ]),
+ ListView(padding:const EdgeInsets.all(12),children:[
+ const SectionTitle('With customer · pieces'),
+ for(final s in [...materialCatalog,...woodCatalog])if(active.any((b)=>physical(b,s)!=0))
+ DetailLine(s.label,active.fold<int>(0,(n,b)=>n+physical(b,s)).toString()),
+ if(active.isEmpty)const Text('No open rentals'),
  if(active.isNotEmpty)const SectionTitle('Returns by bill'),
  for(final b in active)ListTile(contentPadding:EdgeInsets.zero,title:Text("Rental #${b['bill_no']}"),subtitle:Text([
- for(final spec in materialCatalog)if((b['balance_qty']?[spec.key]??0)>0)"${spec.label} × ${b['balance_qty'][spec.key]}",
- for(final spec in woodCatalog)if((b['balance_wood']?[spec.key] as Map?)?.isNotEmpty==true)"${spec.label} ${woodToText(Map<String,int>.from(b['balance_wood'][spec.key]))}"
+ for(final spec in [...materialCatalog,...woodCatalog])if(physical(b,spec)!=0)"${spec.label} × ${physical(b,spec)}",
  ].join(' · ')),trailing:const Icon(Icons.assignment_return_outlined),
  onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>BillDetailScreen(billNo:"${b['bill_no']}",initialTab:2,initialReturn:true))))
  ]),
@@ -112,9 +123,8 @@ class Ledger extends ConsumerWidget{
  subtitle:Text("${displayDate(p['payment_date'])} · ${p['method']??'Cash'}"),trailing:const Icon(Icons.share_outlined),
  onTap:()=>shareText(["S.A Traders · Payment receipt","${first['name']} · ${p['kind']} #${p['bill_no']}",
  "${displayDate(p['payment_date'])} · ${p['method']??'Cash'}","Received ${moneyLabel(p['amount'])}",if(p['cycle_index']!=null)"Cycle ${p['cycle_index']}",if(p['payment_id']!=null)"Ref ${p['payment_id']}"].join('\n'))),
- for(final b in bills.where((b)=>b['kind']=='Box'))ListTile(title:Text("${b['bill_no']} · ${moneyLabel(b['total_paid'])}"),subtitle:const Text('Box total including advance · no instalment dates'),onTap:()=>open(b))
- ]),
- ListView(padding:const EdgeInsets.all(16),children:[
+ for(final b in bills.where((b)=>b['kind']=='Box'))ListTile(title:Text("${b['bill_no']} · ${moneyLabel(b['total_paid'])}"),subtitle:const Text('Box total including advance · no instalment dates'),onTap:()=>open(b)),
+ const SectionTitle('Deposits'),
  DetailLine('Rental deposits held',moneyLabel(held)),
  const Text('Refundable deposits stay separate from rent. Record a refund at final settlement.'),
  for(final b in rentals)if(amountOf(b['advance_locked'])>0)ListTile(contentPadding:EdgeInsets.zero,

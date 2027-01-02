@@ -32,9 +32,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
     subtle: AppColors.surfaceTint, border: AppColors.border, ink: AppColors.ink,
     muted: AppColors.gray, accent: AppColors.teal, positive: AppColors.green,
     warning: AppColors.amber, danger: AppColors.red);
-  static const dark = AppPalette(canvas: Color(0xFF0B1120), surface: Color(0xFF141F33),
-    subtle: Color(0xFF21304B), border: Color(0xFF2E405A), ink: Color(0xFFF8F7FF),
-    muted: Color(0xFFB3C2D9), accent: Color(0xFFA5B4FC), positive: Color(0xFF81F0C4),
+  static const dark = AppPalette(canvas: Color(0xFF0B1120), surface: Color(0xFF151F32),
+    subtle: Color(0xFF21304B), border: Color(0xFF293548), ink: Color(0xFFF8FAFC),
+    muted: Color(0xFF94A3B8), accent: Color(0xFFA5B4FC), positive: Color(0xFF81F0C4),
     warning: Color(0xFFFFC984), danger: Color(0xFFFF8296));
   static AppPalette of(BuildContext context) => Theme.of(context).extension<AppPalette>()!;
   @override AppPalette copyWith({Color? canvas, Color? surface, Color? subtle, Color? border,
@@ -80,19 +80,19 @@ ThemeData buildTheme([Brightness brightness = Brightness.light]) {
       surface: p.surface, onSurface: p.ink, error: p.danger,
       onError: dark ? AppColors.navy : Colors.white, outline: p.border);
   final type = (dark ? Typography.material2021().white : Typography.material2021().black).copyWith(
-    headlineLarge: TextStyle(fontSize: 34, height: 1.1, fontWeight: FontWeight.w900, color: p.ink),
+    headlineLarge: TextStyle(fontSize: 32, height: 1.1, fontWeight: FontWeight.w700, color: p.ink),
     headlineMedium: TextStyle(fontSize: 25, height: 1.15, fontWeight: FontWeight.w700, color: p.ink),
-    titleLarge: TextStyle(fontSize: 20, height: 1.2, fontWeight: FontWeight.w700, color: p.ink),
-    titleMedium: TextStyle(fontSize: 17, height: 1.25, fontWeight: FontWeight.w700, color: p.ink),
+    titleLarge: TextStyle(fontSize: 22, height: 1.2, fontWeight: FontWeight.w700, color: p.ink),
+    titleMedium: TextStyle(fontSize: 17, height: 1.25, fontWeight: FontWeight.w600, color: p.ink),
     bodyLarge: TextStyle(fontSize: 16, height: 1.4, color: p.ink),
     bodyMedium: TextStyle(fontSize: 14, height: 1.4, color: p.ink),
-    bodySmall: TextStyle(fontSize: 12, height: 1.35, color: p.muted),
-    labelLarge: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700));
+    bodySmall: TextStyle(fontSize: 13, height: 1.35, color: p.muted),
+    labelLarge: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600));
   return ThemeData(useMaterial3: true, brightness: brightness, fontFamily: 'Roboto',
     colorScheme: scheme, extensions: [p], textTheme: type, scaffoldBackgroundColor: p.canvas,
     appBarTheme: AppBarTheme(backgroundColor: p.canvas, foregroundColor: p.ink,
       elevation: 0, centerTitle: false, surfaceTintColor: Colors.transparent,
-      titleTextStyle: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: p.ink)),
+      titleTextStyle: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: p.ink)),
     cardTheme: CardThemeData(color: p.surface, surfaceTintColor: Colors.transparent,
       elevation: 0, margin: const EdgeInsets.symmetric(vertical: 4),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.card),
