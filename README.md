@@ -256,3 +256,5 @@ More → Language / மொழி chooses the app language and independently choo
 - Equipment and Wood & runner use separate selectors. Wood accepts length times pieces, e.g. 6*7+7*5 gives 12 pieces, 77 feet and ₹1,386 at ₹18/ft. Charges display outbound/inbound trips, handling and the separate refundable deposit.
 - Bill Materials shows issued quantities including additions, returned quantities, current pieces, wood sizes and expandable unused items. The primary action here is Issue items. Other tabs retain Receive payment.
 - White rental invoice, charcoal text, bronze headings and aligned numeric columns for preview, PNG and A4 PDF. The PDF uses Rs for currency. No per-item rates, rent changes, Firestore migrations or new permissions.
+
+- TEST: Connected live language updates and local name editing across document previews.

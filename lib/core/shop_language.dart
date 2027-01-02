@@ -1,4 +1,3 @@
-import 'shop_language.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -29,11 +28,11 @@ class ShopLanguages extends ChangeNotifier {
   Future<void> edit(BuildContext context,String name,String place)async{
     var a=alias(name,place,false,draft:true),b=alias(name,place,true,draft:true);
     final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(
-      title:const ShopText('தமிழ் / Tamil'),
+      title:const Text('தமிழ் / Tamil'),
       content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-        const ShopText('Check spelling before saving. On this device only.\nஎழுத்தைச் சரிபார்க்கவும். இந்தச் சாதனத்தில் மட்டும்.'),
-        const SizedBox(height:14),ShopText(name),TextFormField(initialValue:a,onChanged:(s)=>a=s,decoration:const InputDecoration(label:ShopText('பெயர்'))),
-        if(place.isNotEmpty)...[const SizedBox(height:12),ShopText(place),TextFormField(initialValue:b,onChanged:(s)=>b=s,decoration:const InputDecoration(label:ShopText('இடம்')))],
+        const Text('Check spelling before saving. On this device only.\nஎழுத்தைச் சரிபார்க்கவும். இந்தச் சாதனத்தில் மட்டும்.'),
+        const SizedBox(height:14),Text(name),TextFormField(initialValue:a,onChanged:(s)=>a=s,decoration:const InputDecoration(labelText:'பெயர்')),
+        if(place.isNotEmpty)...[const SizedBox(height:12),Text(place),TextFormField(initialValue:b,onChanged:(s)=>b=s,decoration:const InputDecoration(labelText:'இடம்'))],
       ])),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const ShopText('Cancel')),
         FilledButton(onPressed:()=>Navigator.pop(c,true),child:const ShopText('Save'))]));
     if(ok==true){
@@ -78,22 +77,31 @@ String person(String name,String place,Output out,{bool site=false}){
 class ShopText extends Text {
   const ShopText(String value,{super.key,super.style,super.textAlign,super.overflow,super.maxLines,super.softWrap,super.textDirection,super.textScaler,super.semanticsLabel,super.strutStyle,super.locale}):super(value);
   @override Widget build(BuildContext context){
+    LanguageUpdates.watch(context);
     final value=tr(data!,LanguageScope.of(context));
     if(value==data)return super.build(context);
-    return ShopText(value,style:style,textAlign:textAlign,overflow:overflow,maxLines:maxLines,softWrap:softWrap,textDirection:textDirection,textScaler:textScaler,semanticsLabel:semanticsLabel,strutStyle:strutStyle,locale:locale);
+    return Text(value,style:style,textAlign:textAlign,overflow:overflow,maxLines:maxLines,softWrap:softWrap,textDirection:textDirection,textScaler:textScaler,semanticsLabel:semanticsLabel,strutStyle:strutStyle,locale:locale);
   }
 }
 class LanguagePage extends StatelessWidget {
   const LanguagePage({super.key});
   @override Widget build(BuildContext context)=>ListenableBuilder(listenable:languages,builder:(context,_)=>Scaffold(
-    appBar:AppBar(title:const ShopText('Language / மொழி')),
+    appBar:AppBar(title:const Text('Language / மொழி')),
     body:ListView(padding:const EdgeInsets.all(16),children:[
       for(final out in Output.values)Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-        ShopText(const ['App / செயலி','Invoices / பில்கள்','Payment receipts / ரசீதுகள்','WhatsApp / நினைவூட்டல்'][out.index],style:Theme.of(context).textTheme.titleMedium),
+        Text(const ['App / செயலி','Invoices / பில்கள்','Payment receipts / ரசீதுகள்','WhatsApp / நினைவூட்டல்'][out.index],style:Theme.of(context).textTheme.titleMedium),
         DropdownButton<Lang>(isExpanded:true,value:languages.mode(out),items:[
-          for(final v in Lang.values)if(out!=Output.app||v!=Lang.both)DropdownMenuItem(value:v,child:ShopText(const ['English','தமிழ்','Both / இரண்டும்'][v.index]))
+          for(final v in Lang.values)if(out!=Output.app||v!=Lang.both)DropdownMenuItem(value:v,child:Text(const ['English','தமிழ்','Both / இரண்டும்'][v.index]))
         ],onChanged:(v){if(v!=null)languages.set(out,v);})
       ]))),
-      const ShopText('English records stay unchanged. Use the translate icon on an invoice to review names.\nஆங்கிலப் பதிவுகள் மாறாது. பில்லில் பெயரைச் சரிபார்க்க மொழிபெயர்ப்பு ஐகானைத் தொடவும்.'),
+      const Text('English records stay unchanged. Use the translate icon on an invoice to review names.\nஆங்கிலப் பதிவுகள் மாறாது. பில்லில் பெயரைச் சரிபார்க்க மொழிபெயர்ப்பு ஐகானைத் தொடவும்.'),
     ])));
 }
+
+class LanguageUpdates extends InheritedNotifier<ShopLanguages>{
+  LanguageUpdates({super.key,required super.child}):super(notifier:languages);
+  static void watch(BuildContext context){context.dependOnInheritedWidgetOfExactType<LanguageUpdates>();}
+}
+String billPerson(Map b,Output out,{bool site=false})=>person("${b['name']??'Customer'}","${b['place']??''}",out,site:site);
+Widget editNames(BuildContext context,Map b)=>IconButton(icon:const Icon(Icons.translate),tooltip:'தமிழ் / Tamil',
+  onPressed:()=>languages.edit(context,"${b['name']??'Customer'}","${b['place']??''}"));
