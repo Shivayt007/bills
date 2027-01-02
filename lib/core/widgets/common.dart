@@ -1,3 +1,4 @@
+import '../shop_language.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -45,20 +46,20 @@ class StatusPill extends StatelessWidget {
     decoration: BoxDecoration(color: (Theme.of(context).brightness == Brightness.dark ? AppPalette.of(context).subtle : color.withValues(alpha: .1)), borderRadius: BorderRadius.circular(99)),
     child: Row(mainAxisSize: MainAxisSize.min, children: [
       if (icon != null) ...[Icon(icon, size: 14, color: Theme.of(context).brightness == Brightness.dark ? AppPalette.of(context).ink : color), const SizedBox(width: 4)],
-      Text(label, style: TextStyle(color: Theme.of(context).brightness == Brightness.dark ? AppPalette.of(context).ink : color, fontSize: 11, fontWeight: FontWeight.w800)),
+      ShopText(label, style: TextStyle(color: Theme.of(context).brightness == Brightness.dark ? AppPalette.of(context).ink : color, fontSize: 11, fontWeight: FontWeight.w800)),
     ]));
 }
 
 class SectionTitle extends StatelessWidget {
   const SectionTitle(this.title,{super.key,this.trailing}); final String title; final Widget? trailing;
-  @override Widget build(BuildContext context)=>Container(margin:const EdgeInsets.symmetric(vertical:8),padding:const EdgeInsets.all(10),decoration:BoxDecoration(color:sectionTint(title,context),borderRadius:BorderRadius.circular(12)),child:Row(children:[Expanded(child:Text(title,style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w600))),if(trailing!=null)trailing!]));
+  @override Widget build(BuildContext context)=>Container(margin:const EdgeInsets.symmetric(vertical:8),padding:const EdgeInsets.all(10),decoration:BoxDecoration(color:sectionTint(title,context),borderRadius:BorderRadius.circular(12)),child:Row(children:[Expanded(child:ShopText(title,style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w600))),if(trailing!=null)trailing!]));
 }
 class StatCard extends StatelessWidget {
   const StatCard({super.key,required this.label,required this.value,required this.icon,this.color=AppColors.teal}); final String label,value; final IconData icon; final Color color;
-  @override Widget build(BuildContext context)=>AppSurface(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(icon,color:Theme.of(context).brightness==Brightness.dark?(color==AppColors.green?AppPalette.of(context).positive:AppPalette.of(context).accent):color),const SizedBox(height:AppSpace.sm),FittedBox(fit:BoxFit.scaleDown,alignment:Alignment.centerLeft,child:Text(value,maxLines:1,style:Theme.of(context).textTheme.titleLarge)),const SizedBox(height:AppSpace.xxs),Text(label,maxLines:2,style:Theme.of(context).textTheme.bodySmall)]));
+  @override Widget build(BuildContext context)=>AppSurface(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(icon,color:Theme.of(context).brightness==Brightness.dark?(color==AppColors.green?AppPalette.of(context).positive:AppPalette.of(context).accent):color),const SizedBox(height:AppSpace.sm),FittedBox(fit:BoxFit.scaleDown,alignment:Alignment.centerLeft,child:ShopText(value,maxLines:1,style:Theme.of(context).textTheme.titleLarge)),const SizedBox(height:AppSpace.xxs),ShopText(label,maxLines:2,style:Theme.of(context).textTheme.bodySmall)]));
 }
-class EmptyState extends StatelessWidget { const EmptyState({super.key,required this.title,required this.description,this.icon=Icons.inbox_outlined}); final String title,description; final IconData icon; @override Widget build(BuildContext context)=>Padding(padding:const EdgeInsets.all(AppSpace.xl),child:Column(mainAxisSize:MainAxisSize.min,children:[Icon(icon,size:42,color:AppPalette.of(context).accent),const SizedBox(height:AppSpace.sm),Text(title,textAlign:TextAlign.center,style:Theme.of(context).textTheme.titleMedium),const SizedBox(height:AppSpace.xs),Text(description,textAlign:TextAlign.center,style:Theme.of(context).textTheme.bodySmall)])); }
-class PillAction extends StatelessWidget { const PillAction({super.key,required this.label,required this.icon,required this.onPressed}); final String label; final IconData icon; final VoidCallback onPressed; @override Widget build(BuildContext context)=>FilledButton.tonalIcon(onPressed:onPressed,icon:Icon(icon),label:Text(label)); }
+class EmptyState extends StatelessWidget { const EmptyState({super.key,required this.title,required this.description,this.icon=Icons.inbox_outlined}); final String title,description; final IconData icon; @override Widget build(BuildContext context)=>Padding(padding:const EdgeInsets.all(AppSpace.xl),child:Column(mainAxisSize:MainAxisSize.min,children:[Icon(icon,size:42,color:AppPalette.of(context).accent),const SizedBox(height:AppSpace.sm),ShopText(title,textAlign:TextAlign.center,style:Theme.of(context).textTheme.titleMedium),const SizedBox(height:AppSpace.xs),ShopText(description,textAlign:TextAlign.center,style:Theme.of(context).textTheme.bodySmall)])); }
+class PillAction extends StatelessWidget { const PillAction({super.key,required this.label,required this.icon,required this.onPressed}); final String label; final IconData icon; final VoidCallback onPressed; @override Widget build(BuildContext context)=>FilledButton.tonalIcon(onPressed:onPressed,icon:Icon(icon),label:ShopText(label)); }
 
 Color sectionTint(String name,[BuildContext? context]){
   final s=name.toLowerCase();
@@ -93,12 +94,12 @@ class DeleteRecordButton extends StatelessWidget {
       try {
         await remove();
         if (messenger.mounted) {
-          messenger.showSnackBar(SnackBar(content: Text('$label deleted'),
+          messenger.showSnackBar(SnackBar(content: ShopText('$label deleted'),
             duration: const Duration(seconds: 2)));
         }
       } catch (error) {
         if (messenger.mounted) {
-          messenger.showSnackBar(SnackBar(content: Text('Delete failed: $error')));
+          messenger.showSnackBar(SnackBar(content: ShopText('Delete failed: $error')));
         }
       }
     },
@@ -145,22 +146,22 @@ class _DeletePromptState extends State<_DeletePrompt> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: Text('Delete ${widget.label}?'),
+    title: ShopText('Delete ${widget.label}?'),
     content: timer == null
-        ? const Text('This removes this record and its entries. You have five seconds to undo.')
+        ? const ShopText('This removes this record and its entries. You have five seconds to undo.')
         : Column(mainAxisSize: MainAxisSize.min, children: [
-            Text('Deleting in $seconds seconds'),
+            ShopText('Deleting in $seconds seconds'),
             const SizedBox(height: 12),
             LinearProgressIndicator(value: seconds / 5),
           ]),
     actions: [
       TextButton(onPressed: () => finish(false),
-        child: Text(timer == null ? 'Cancel' : 'Undo')),
+        child: ShopText(timer == null ? 'Cancel' : 'Undo')),
       FilledButton(
         style: FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error,
           foregroundColor: Theme.of(context).colorScheme.onError),
         onPressed: timer == null ? start : () => finish(true),
-        child: Text(timer == null ? 'Delete' : 'Delete now'),
+        child: ShopText(timer == null ? 'Delete' : 'Delete now'),
       ),
     ],
   );

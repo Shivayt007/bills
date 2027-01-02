@@ -1,3 +1,4 @@
+import '../../../core/shop_language.dart';
 import '../../receipts.dart';
 import 'dart:async';
 import 'package:file_picker/file_picker.dart';
@@ -26,7 +27,7 @@ bool reading=false;
 @override void didChangeAppLifecycleState(AppLifecycleState state){
   if(state==AppLifecycleState.resumed)rescan();
 }
-void message(String s){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(s)));}
+void message(String s){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:ShopText(s)));}
 Future<void> rescan({bool reconnect=false})async{
   try{
     await ReminderService.scan(reconnect:reconnect);
@@ -43,17 +44,17 @@ Future<void> statement()async{
     final report=reconcile(utf8.decode(bytes),prior);
     if(!mounted)return;
     final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
-      title:const Text('Review statement'),
+      title:const ShopText('Review statement'),
       content:SizedBox(width:420,child:Column(mainAxisSize:MainAxisSize.min,children:[
-        Text('${report.rows.length} new credits · ${report.matched} known references · ${report.skipped} skipped. No bills will change.'),
+        ShopText('${report.rows.length} new credits · ${report.matched} known references · ${report.skipped} skipped. No bills will change.'),
         Flexible(child:ListView.builder(shrinkWrap:true,itemCount:report.rows.length,itemBuilder:(_,i){
           final r=report.rows[i];
-          return ListTile(contentPadding:EdgeInsets.zero,title:Text(moneyLabel(r['amount'])),
-            subtitle:Text("${r['text']} · ${r['reference']}${prior.any((p)=>possibleMatch(r,p))?' · Possible duplicate':''}"));
+          return ListTile(contentPadding:EdgeInsets.zero,title:ShopText(moneyLabel(r['amount'])),
+            subtitle:ShopText("${r['text']} · ${r['reference']}${prior.any((p)=>possibleMatch(r,p))?' · Possible duplicate':''}"));
         })),
       ])),
-      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),
-        if(report.rows.isNotEmpty)FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Add to inbox'))]));
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const ShopText('Cancel')),
+        if(report.rows.isNotEmpty)FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const ShopText('Add to inbox'))]));
     if(ok==true){
       final count=await ReminderService.insert(report.rows);
       await local();
@@ -64,9 +65,9 @@ Future<void> statement()async{
 Future<void> assign(Map<String,dynamic> p)async{
   if(p['warning']!=null){
     final proceed=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(
-      title:const Text('Possible duplicate'),content:Text("${p['warning']}\nCheck your bank history before recording another payment."),
-      actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Cancel')),
-      FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Separate payment'))]));
+      title:const ShopText('Possible duplicate'),content:ShopText("${p['warning']}\nCheck your bank history before recording another payment."),
+      actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const ShopText('Cancel')),
+      FilledButton(onPressed:()=>Navigator.pop(c,true),child:const ShopText('Separate payment'))]));
     if(proceed!=true||!mounted)return;
   }
   await showDialog(context:context,builder:(_)=>_SplitReceiptDialog(item:p,onSaved:load));
@@ -87,43 +88,43 @@ Future<void> local()async{
  finally{reading=false;}
 }
 Future<void> load()async{setState(()=>loading=true);try{await rescan();await ReminderService.refreshFromCloud();final results=await Future.wait([ReminderService.currentCategories(),ReminderService.history(),ReminderService.candidates()]);if(!mounted)return;setState((){groups=results[0] as Map<String,List<Map<String,dynamic>>>;history=results[1] as List<Map<String,dynamic>>;payments=results[2] as List<Map<String,dynamic>>;loading=false;});}catch(_){if(mounted)setState(()=>loading=false);}}
-@override Widget build(BuildContext context){final overdue=(groups['pending']??[]).where((x)=>'${x['date']??''}'.compareTo(dateKey(DateTime.now().toUtc()))<0).toList();final tabs=['Overdue','Due today','Upcoming','Payments','History'];return Scaffold(appBar:AppBar(title:const Text('Notifications'),actions:[IconButton(onPressed:load,icon:const Icon(Icons.refresh))]),body:loading?const Center(child:CircularProgressIndicator()):RefreshIndicator(onRefresh:load,child:ListView(key:const PageStorageKey('alerts-scroll'),padding:const EdgeInsets.fromLTRB(16,4,16,25),children:[Card(color:AppColors.teal,child:Padding(padding:const EdgeInsets.all(18),child:Row(children:[Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('Overdue to collect',style:TextStyle(color:Colors.white70)),const SizedBox(height:4),Text(moneyLabel(overdue.fold<double>(0,(v,x)=>v+((x['balance'] as num?)?.toDouble()??0))),style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w900,fontSize:22))])),Column(crossAxisAlignment:CrossAxisAlignment.end,children:[Text('Due today ${groups['today']?.length??0}',style:const TextStyle(color:Colors.white)),Text('Upcoming ${groups['upcoming']?.length??0}',style:const TextStyle(color:Colors.white70))])]))),const SizedBox(height:12),SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:List.generate(tabs.length,(i)=>Padding(padding:const EdgeInsets.only(right:7),child:ChoiceChip(label:Text('${tabs[i]}${i==0?' (${overdue.length})':''}'),selected:tab==i,onSelected:(_)=>setState((){tab=i;if(i==3)unawaited(rescan());})))))),const SizedBox(height:12),if(tab<3)..._reminderCards(context,tab==0?overdue:tab==1?groups['today']??[]:groups['upcoming']??[]),if(tab==3)...[
+@override Widget build(BuildContext context){final overdue=(groups['pending']??[]).where((x)=>'${x['date']??''}'.compareTo(dateKey(DateTime.now().toUtc()))<0).toList();final tabs=['Overdue','Due today','Upcoming','Payments','History'];return Scaffold(appBar:AppBar(title:const ShopText('Notifications'),actions:[IconButton(onPressed:load,icon:const Icon(Icons.refresh))]),body:loading?const Center(child:CircularProgressIndicator()):RefreshIndicator(onRefresh:load,child:ListView(key:const PageStorageKey('alerts-scroll'),padding:const EdgeInsets.fromLTRB(16,4,16,25),children:[Card(color:AppColors.teal,child:Padding(padding:const EdgeInsets.all(18),child:Row(children:[Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const ShopText('Overdue to collect',style:TextStyle(color:Colors.white70)),const SizedBox(height:4),ShopText(moneyLabel(overdue.fold<double>(0,(v,x)=>v+((x['balance'] as num?)?.toDouble()??0))),style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w900,fontSize:22))])),Column(crossAxisAlignment:CrossAxisAlignment.end,children:[ShopText('Due today ${groups['today']?.length??0}',style:const TextStyle(color:Colors.white)),ShopText('Upcoming ${groups['upcoming']?.length??0}',style:const TextStyle(color:Colors.white70))])]))),const SizedBox(height:12),SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:List.generate(tabs.length,(i)=>Padding(padding:const EdgeInsets.only(right:7),child:ChoiceChip(label:ShopText('${tabs[i]}${i==0?' (${overdue.length})':''}'),selected:tab==i,onSelected:(_)=>setState((){tab=i;if(i==3)unawaited(rescan());})))))),const SizedBox(height:12),if(tab<3)..._reminderCards(context,tab==0?overdue:tab==1?groups['today']??[]:groups['upcoming']??[]),if(tab==3)...[
   Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-    Text('Payment detection · $status',style:Theme.of(context).textTheme.titleMedium),
-    Text('${payments.length} to review · ${payments.where((x)=>x['warning']!=null).length} flagged'),
+    ShopText('Payment detection · $status',style:Theme.of(context).textTheme.titleMedium),
+    ShopText('${payments.length} to review · ${payments.where((x)=>x['warning']!=null).length} flagged'),
     Wrap(children:[
-      TextButton(onPressed:()=>rescan(),child:const Text('Rescan')),
-      TextButton(onPressed:()async{if(status=='Access required'){await ReminderService.requestPaymentPermission();}else{await rescan(reconnect:true);}},child:Text(status=='Access required'?'Enable access':'Reconnect')),
-      TextButton(onPressed:statement,child:const Text('Import bank CSV')),
+      TextButton(onPressed:()=>rescan(),child:const ShopText('Rescan')),
+      TextButton(onPressed:()async{if(status=='Access required'){await ReminderService.requestPaymentPermission();}else{await rescan(reconnect:true);}},child:ShopText(status=='Access required'?'Enable access':'Reconnect')),
+      TextButton(onPressed:statement,child:const ShopText('Import bank CSV')),
     ]),
-    const Text('CSV columns: Date, Credit, Reference, Narration (optional).'),
+    const ShopText('CSV columns: Date, Credit, Reference, Narration (optional).'),
   ]))),
   ..._paymentCards(context)],if(tab==4)..._historyCards()])));}
-List<Widget> _reminderCards(BuildContext context,List<Map<String,dynamic>> rows)=>rows.isEmpty?[EmptyState(title:tab==0?'No overdue bills':tab==1?'Nothing due today':'No upcoming bills',description:tab==2?'No rental cycle begins in the next seven days.':'Bills with payment pending will appear here.',icon:Icons.notifications_none)]:rows.map((r)=>Card(margin:const EdgeInsets.only(bottom:9),child:Padding(padding:const EdgeInsets.all(15),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Row(children:[Expanded(child:Text('${r['name']??'Customer'}',style:const TextStyle(fontWeight:FontWeight.w800,fontSize:16))),Text(moneyLabel(r['balance']??0),style:TextStyle(fontWeight:FontWeight.w900,color:AppPalette.of(context).danger))]),Text('${r['isCustom']==true?'Custom':'Bill'} #${r['billNo']} · ${displayDate(r['date'])}'),if(tab==0)Text('${_daysLate('${r['date']??''}')} days late',style:TextStyle(color:AppPalette.of(context).danger,fontSize:12)),const SizedBox(height:10),ReminderActions(
+List<Widget> _reminderCards(BuildContext context,List<Map<String,dynamic>> rows)=>rows.isEmpty?[EmptyState(title:tab==0?'No overdue bills':tab==1?'Nothing due today':'No upcoming bills',description:tab==2?'No rental cycle begins in the next seven days.':'Bills with payment pending will appear here.',icon:Icons.notifications_none)]:rows.map((r)=>Card(margin:const EdgeInsets.only(bottom:9),child:Padding(padding:const EdgeInsets.all(15),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Row(children:[Expanded(child:ShopText('${r['name']??'Customer'}',style:const TextStyle(fontWeight:FontWeight.w800,fontSize:16))),ShopText(moneyLabel(r['balance']??0),style:TextStyle(fontWeight:FontWeight.w900,color:AppPalette.of(context).danger))]),ShopText('${r['isCustom']==true?'Custom':'Bill'} #${r['billNo']} · ${displayDate(r['date'])}'),if(tab==0)ShopText('${_daysLate('${r['date']??''}')} days late',style:TextStyle(color:AppPalette.of(context).danger,fontSize:12)),const SizedBox(height:10),ReminderActions(
  hasPhone:"${r['mobile']??''}".trim().isNotEmpty,
  call:()=>_call(r),message:()=>_whatsapp(context,r),
  view:()=>openBill(context,"${r['billNo']}",isCustom:r['isCustom']==true))])))).toList();
 int _daysLate(String date){final d=parseBillingDate(date);if(d==null)return 0;final now=DateTime.now().toUtc();return (shopDay(now).difference(d).inDays).clamp(0,99999);}
 void _call(Map<String,dynamic> r){final phone='${r['mobile']}'.replaceAll(RegExp(r'[^0-9+]'), '');launchUrl(Uri.parse('tel:$phone'));}
-Future<void> _whatsapp(BuildContext context,Map<String,dynamic> row)async{final rawPhone='${row['mobile']}'.replaceAll(RegExp(r'\D'),'');final to=rawPhone.length==10?'91$rawPhone':rawPhone;final text='Hello ${row['name']??'Customer'},\n\n$businessName rental bill reminder.\n${row['isCustom']==true?'Custom bill':'Bill'} #${row['billNo']}\n${tab==2?'Upcoming cycle date':'Due date'}: ${displayDate(row['date'])}\n${tab==2?'Upcoming cycle rent':'Pending amount'}: ${moneyLabel(row['balance']??0)}\n\n${tab==2?'This is an advance reminder for your upcoming rental cycle.':'Please arrange payment. If you have already paid, please share the payment details so we can update your bill.'}\n\nThank you.\n$businessName\n$businessPhones';final ctrl=TextEditingController(text:text);final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:const Text('Review WhatsApp reminder'),content:SizedBox(width:450,child:TextField(controller:ctrl,maxLines:10,decoration:InputDecoration(helperText:'To: +$to'))),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Cancel')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Open WhatsApp'))]));if(ok==true){final uri=Uri.https('wa.me','/$to',{'text':ctrl.text});if(!await launchUrl(uri,mode:LaunchMode.externalApplication)&&context.mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('WhatsApp could not be opened.')));}ctrl.dispose();}
+Future<void> _whatsapp(BuildContext context,Map<String,dynamic> row)async{final rawPhone='${row['mobile']}'.replaceAll(RegExp(r'\D'),'');final to=rawPhone.length==10?'91$rawPhone':rawPhone;final text='Hello ${row['name']??'Customer'},\n\n$businessName rental bill reminder.\n${row['isCustom']==true?'Custom bill':'Bill'} #${row['billNo']}\n${tab==2?'Upcoming cycle date':'Due date'}: ${displayDate(row['date'])}\n${tab==2?'Upcoming cycle rent':'Pending amount'}: ${moneyLabel(row['balance']??0)}\n\n${tab==2?'This is an advance reminder for your upcoming rental cycle.':'Please arrange payment. If you have already paid, please share the payment details so we can update your bill.'}\n\nThank you.\n$businessName\n$businessPhones';final ta='வணக்கம் ${billPerson(row,Output.reminder)},\n$businessName வாடகை நினைவூட்டல்\n${row["isCustom"]==true?"தனி பில்":"பில்"} #${row["billNo"]}\n${tab==2?"அடுத்த சுற்று":"கடைசித் தேதி"}: ${displayDate(row["date"])}\n${tab==2?"அடுத்த சுற்று வாடகை":"நிலுவை"}: ${moneyLabel(row["balance"]??0)}\n${tab==2?"இது முன்கூட்டிய நினைவூட்டல்.":"பணம் செலுத்தவும். ஏற்கெனவே செலுத்தியிருந்தால் விவரங்களைப் பகிரவும்."}\nநன்றி.\n$businessName\n$businessPhones';final ctrl=TextEditingController(text:bilingual(text,ta,languages.mode(Output.reminder),separator:'\n\n'));final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:const ShopText('Review WhatsApp reminder'),content:SizedBox(width:450,child:TextField(controller:ctrl,maxLines:10,decoration:InputDecoration(helperText:'To: +$to'))),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const ShopText('Cancel')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const ShopText('Open WhatsApp'))]));if(ok==true){final uri=Uri.https('wa.me','/$to',{'text':ctrl.text});if(!await launchUrl(uri,mode:LaunchMode.externalApplication)&&context.mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:ShopText('WhatsApp could not be opened.')));}ctrl.dispose();}
 List<Widget> _paymentCards(BuildContext context)=>payments.isEmpty?[const EmptyState(title:'No detected payments',description:'Supported credits will appear here.',icon:Icons.account_balance_wallet_outlined)]:payments.reversed.map((p)=>Card(
   child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-    Text("${moneyLabel(p['amount'])} · ${p['source']}",style:Theme.of(context).textTheme.titleMedium),
-    Text(DateTime.fromMillisecondsSinceEpoch(p['receivedAt'] as int).toString().substring(0,16)),
-    Text("${p['text']}"),
-    if(p['reference']!='')Text("Ref ${p['reference']}"),
-    if(p['warning']!=null)Text(p['warning'],style:TextStyle(color:AppPalette.of(context).warning)),
+    ShopText("${moneyLabel(p['amount'])} · ${p['source']}",style:Theme.of(context).textTheme.titleMedium),
+    ShopText(DateTime.fromMillisecondsSinceEpoch(p['receivedAt'] as int).toString().substring(0,16)),
+    ShopText("${p['text']}"),
+    if(p['reference']!='')ShopText("Ref ${p['reference']}"),
+    if(p['warning']!=null)ShopText(p['warning'],style:TextStyle(color:AppPalette.of(context).warning)),
     Wrap(children:[
-      TextButton.icon(onPressed:()=>assign(p),icon:const Icon(Icons.call_split_outlined),label:const Text('Assign or split')),
+      TextButton.icon(onPressed:()=>assign(p),icon:const Icon(Icons.call_split_outlined),label:const ShopText('Assign or split')),
       TextButton(onPressed:()async{
-        final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Dismiss suggestion?'),content:const Text('This hides the suggestion without recording a payment.'),actions:[
-        TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),
-        TextButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Dismiss'))]));
+        final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const ShopText('Dismiss suggestion?'),content:const ShopText('This hides the suggestion without recording a payment.'),actions:[
+        TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const ShopText('Cancel')),
+        TextButton(onPressed:()=>Navigator.pop(ctx,true),child:const ShopText('Dismiss'))]));
         if(ok==true)await ReminderService.dismiss(p['id']);
-      },child:const Text('Dismiss')),
+      },child:const ShopText('Dismiss')),
     ]),
   ])))) .toList();
-List<Widget> _historyCards()=>history.isEmpty?[const EmptyState(title:'No notification history',description:'Delivered daily reminder notices are recorded on this phone.')]:history.reversed.map((x)=>Card(margin:const EdgeInsets.only(bottom:8),child:ListTile(leading:const Icon(Icons.history),title:Text('${x['name']??'Reminder'}'),subtitle:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('${displayDate(x['date'])} · ${x['text']??''}'),...((x['bills'] as List?)??const []).map((r)=>ViewBillButton(billNo:'${r['billNo']}',isCustom:r['isCustom']==true))])))).toList();
+List<Widget> _historyCards()=>history.isEmpty?[const EmptyState(title:'No notification history',description:'Delivered daily reminder notices are recorded on this phone.')]:history.reversed.map((x)=>Card(margin:const EdgeInsets.only(bottom:8),child:ListTile(leading:const Icon(Icons.history),title:ShopText('${x['name']??'Reminder'}'),subtitle:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[ShopText('${displayDate(x['date'])} · ${x['text']??''}'),...((x['bills'] as List?)??const []).map((r)=>ViewBillButton(billNo:'${r['billNo']}',isCustom:r['isCustom']==true))])))).toList();
 }
 
 class _Allocation { _Allocation(this.store,this.bill,this.cycle);final String store;final Map<String,dynamic> bill;final Map<String,dynamic>? cycle;final amount=TextEditingController(); }
@@ -167,12 +168,12 @@ void suggest(){
   });
 }
 double _amount(_Allocation a)=>double.tryParse(a.amount.text)??0;
-@override Widget build(BuildContext context){final customers={for(final b in bills)if(_phone(b).isNotEmpty)_phone(b):'${b['name']??'Customer'} · ${_phone(b)}'};return AlertDialog(title:const Text('Allocate payment'),content:SizedBox(width:500,child:!loaded?const LinearProgressIndicator():bills.isEmpty?Text(error??'No unpaid bills available'):SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Received ${moneyLabel(widget.item['amount']??0)} · ${widget.item['source']??''} · ${displayDate(receivedDate)}'),const SizedBox(height:10),DropdownButtonFormField<String>(isExpanded:true,value:customer,decoration:const InputDecoration(labelText:'Customer'),items:customers.entries.map((e)=>DropdownMenuItem(value:e.key,child:Text(e.value,overflow:TextOverflow.ellipsis))).toList(),onChanged:busy?null:chooseCustomer),if(customer!=null)...[
- TextButton.icon(onPressed:busy?null:suggest,icon:const Icon(Icons.auto_fix_high),label:const Text('Fill in listed order')),
+@override Widget build(BuildContext context){final customers={for(final b in bills)if(_phone(b).isNotEmpty)_phone(b):'${b['name']??'Customer'} · ${_phone(b)}'};return AlertDialog(title:const ShopText('Allocate payment'),content:SizedBox(width:500,child:!loaded?const LinearProgressIndicator():bills.isEmpty?ShopText(error??'No unpaid bills available'):SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[ShopText('Received ${moneyLabel(widget.item['amount']??0)} · ${widget.item['source']??''} · ${displayDate(receivedDate)}'),const SizedBox(height:10),DropdownButtonFormField<String>(isExpanded:true,value:customer,decoration:const InputDecoration(label:ShopText('Customer')),items:customers.entries.map((e)=>DropdownMenuItem(value:e.key,child:ShopText(e.value,overflow:TextOverflow.ellipsis))).toList(),onChanged:busy?null:chooseCustomer),if(customer!=null)...[
+ TextButton.icon(onPressed:busy?null:suggest,icon:const Icon(Icons.auto_fix_high),label:const ShopText('Fill in listed order')),
  AnimatedBuilder(animation:Listenable.merge([for(final a in allocations)a.amount]),builder:(_,__){
  final left=(widget.item['amount'] as num)-heldPaise/100-allocations.fold<double>(0,(n,a)=>n+_amount(a));
- return Text(left.isFinite?'Unallocated ${moneyLabel(left)}':'Check amounts');
- }),const SizedBox(height:12),...allocations.map((a)=>Padding(padding:const EdgeInsets.only(bottom:9),child:Row(children:[Expanded(child:Text(a.cycle==null?'Custom #${a.bill['bill_no']}':'Bill #${a.bill['bill_no']} · cycle #${a.cycle!['index']}\n${displayDate(a.cycle!['start_date'])}',style:const TextStyle(fontSize:12))),SizedBox(width:110,child:TextField(controller:a.amount,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(prefixText:'₹',hintText:'0.00',helperText:moneyLabel(a.cycle?['total']??a.bill['pending'])),onChanged:(_)=>setState((){})))]))),CheckboxListTile(contentPadding:EdgeInsets.zero,title:const Text('Payable to someone'),
+ return ShopText(left.isFinite?'Unallocated ${moneyLabel(left)}':'Check amounts');
+ }),const SizedBox(height:12),...allocations.map((a)=>Padding(padding:const EdgeInsets.only(bottom:9),child:Row(children:[Expanded(child:ShopText(a.cycle==null?'Custom #${a.bill['bill_no']}':'Bill #${a.bill['bill_no']} · cycle #${a.cycle!['index']}\n${displayDate(a.cycle!['start_date'])}',style:const TextStyle(fontSize:12))),SizedBox(width:110,child:TextField(controller:a.amount,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(prefixText:'₹',hintText:'0.00',helperText:moneyLabel(a.cycle?['total']??a.bill['pending'])),onChanged:(_)=>setState((){})))]))),CheckboxListTile(contentPadding:EdgeInsets.zero,title:const ShopText('Payable to someone'),
  value:giving,onChanged:busy?null:(v)=>setState((){
    if(v==true){
      giving=true;
@@ -182,20 +183,20 @@ double _amount(_Allocation a)=>double.tryParse(a.amount.text)??0;
  })),
  if(giving)...[
    TextField(controller:held,keyboardType:const TextInputType.numberWithOptions(decimal:true),
-     decoration:const InputDecoration(labelText:'Amount to pass on ₹'),onChanged:(_)=>setState((){})),
+     decoration:const InputDecoration(label:ShopText('Amount to pass on ₹')),onChanged:(_)=>setState((){})),
    const SizedBox(height:12),
-   TextField(decoration:const InputDecoration(labelText:'Recipient name'),onChanged:(s)=>recipient=s.trim()),
+   TextField(decoration:const InputDecoration(label:ShopText('Recipient name')),onChanged:(s)=>recipient=s.trim()),
    const SizedBox(height:12),
-   TextField(decoration:const InputDecoration(labelText:'Mobile (optional)'),keyboardType:TextInputType.phone,onChanged:(s)=>mobile=s.trim()),
+   TextField(decoration:const InputDecoration(label:ShopText('Mobile (optional)')),keyboardType:TextInputType.phone,onChanged:(s)=>mobile=s.trim()),
    const SizedBox(height:12),
-   TextField(decoration:const InputDecoration(labelText:'Reason'),onChanged:(s)=>reason=s.trim()),
-   Wrap(children:[TextButton.icon(icon:const Icon(Icons.calendar_today_outlined),label:Text(due==''?'Due date (optional)':displayDate(due)),
+   TextField(decoration:const InputDecoration(label:ShopText('Reason')),onChanged:(s)=>reason=s.trim()),
+   Wrap(children:[TextButton.icon(icon:const Icon(Icons.calendar_today_outlined),label:ShopText(due==''?'Due date (optional)':displayDate(due)),
     onPressed:()async{
       final d=await showDatePicker(context:context,firstDate:DateTime(2000),lastDate:DateTime(2100),initialDate:DateTime.now());
       if(mounted&&d!=null)setState(()=>due=dateKey(d));
     }),if(due!='')IconButton(icon:const Icon(Icons.clear),onPressed:()=>setState(()=>due=''))]),
  ],
- CheckboxListTile(value:credit,onChanged:(v)=>setState(()=>credit=v??false),title:const Text('Keep unallocated amount as customer credit'),contentPadding:EdgeInsets.zero),Builder(builder:(context){final received=(widget.item['amount'] as num).toDouble();final sum=allocations.fold<double>(0,(v,a)=>v+_amount(a));return Text('Bills ${moneyLabel(sum)} · Payable ${moneyLabel(heldPaise/100)} · ${credit?'Credit':'Remaining'} ${moneyLabel(received-sum-heldPaise/100)}',style:const TextStyle(fontWeight:FontWeight.w800));})],if(error!=null)Padding(padding:const EdgeInsets.only(top:10),child:Text(error!,style:TextStyle(color:AppPalette.of(context).danger)))]))),actions:[TextButton(onPressed:busy?null:()=>Navigator.pop(context),child:const Text('Cancel')),FilledButton(onPressed:busy||customer==null?null:save,child:Text(busy?'Saving…':'Confirm & save'))]);}
+ CheckboxListTile(value:credit,onChanged:(v)=>setState(()=>credit=v??false),title:const ShopText('Keep unallocated amount as customer credit'),contentPadding:EdgeInsets.zero),Builder(builder:(context){final received=(widget.item['amount'] as num).toDouble();final sum=allocations.fold<double>(0,(v,a)=>v+_amount(a));return ShopText('Bills ${moneyLabel(sum)} · Payable ${moneyLabel(heldPaise/100)} · ${credit?'Credit':'Remaining'} ${moneyLabel(received-sum-heldPaise/100)}',style:const TextStyle(fontWeight:FontWeight.w800));})],if(error!=null)Padding(padding:const EdgeInsets.only(top:10),child:ShopText(error!,style:TextStyle(color:AppPalette.of(context).danger)))]))),actions:[TextButton(onPressed:busy?null:()=>Navigator.pop(context),child:const ShopText('Cancel')),FilledButton(onPressed:busy||customer==null?null:save,child:ShopText(busy?'Saving…':'Confirm & save'))]);}
 Future<void> save()async{try{setState(()=>error=null);final received=((widget.item['amount'] as num).toDouble()*100).round();var allocated=0;final byBill=<String,int>{};final values=<_Allocation,int>{};for(final a in allocations){
  final input=a.amount.text.trim();
  if(input.isNotEmpty&&(!RegExp(r'^(?:[0-9]+(?:[.][0-9]{0,2})?|[.][0-9]{1,2})$').hasMatch(input)||!_amount(a).isFinite))throw Exception('Enter a positive amount with up to two decimals.');
@@ -217,20 +218,20 @@ final payments=(raw['payments'] as List? ?? []).map((p)=>Map<String,dynamic>.fro
 Future<void> manualReceipt(BuildContext context,String mobile) async {
   String amount='',method='Cash';
   final saved=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(
-    title:const Text('Receive payment'),content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-      Text(mobile),
-      TextField(decoration:const InputDecoration(labelText:'Received ₹'),keyboardType:const TextInputType.numberWithOptions(decimal:true),onChanged:(v)=>amount=v.trim()),
-      DropdownButtonFormField<String>(initialValue:method,items:[for(final m in ['Cash','UPI','Bank'])DropdownMenuItem(value:m,child:Text(m))],onChanged:(v)=>method=v??'Cash'),
-    ])),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('Cancel')),
-      FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Review split'))]));
+    title:const ShopText('Receive payment'),content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+      ShopText(mobile),
+      TextField(decoration:const InputDecoration(label:ShopText('Received ₹')),keyboardType:const TextInputType.numberWithOptions(decimal:true),onChanged:(v)=>amount=v.trim()),
+      DropdownButtonFormField<String>(initialValue:method,items:[for(final m in ['Cash','UPI','Bank'])DropdownMenuItem(value:m,child:ShopText(m))],onChanged:(v)=>method=v??'Cash'),
+    ])),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const ShopText('Cancel')),
+      FilledButton(onPressed:()=>Navigator.pop(c,true),child:const ShopText('Review split'))]));
   if(saved!=true||!context.mounted)return;
   final value=double.tryParse(amount);
   if(value==null||!value.isFinite||moneyRound(value)<=0){
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Enter a positive amount')));return;
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:ShopText('Enter a positive amount')));return;
   }
   await showDialog<void>(context:context,barrierDismissible:false,builder:(c)=>_SplitReceiptDialog(
     item:{'manual_mobile':mobile,'amount':moneyRound(value),'source':method,'id':'manual-${DateTime.now().microsecondsSinceEpoch}'},
-    onSaved:(){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Receipt saved')));}));
+    onSaved:(){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:ShopText('Receipt saved')));}));
 }
 
 class ReminderActions extends StatelessWidget{
@@ -240,7 +241,7 @@ class ReminderActions extends StatelessWidget{
  @override Widget build(BuildContext context){
    Widget content(IconData icon,String label)=>Column(mainAxisAlignment:MainAxisAlignment.center,children:[
      Icon(icon,size:19),const SizedBox(height:4),
-     FittedBox(fit:BoxFit.scaleDown,child:Text(label,style:const TextStyle(fontSize:12,fontWeight:FontWeight.w700)))]);
+     FittedBox(fit:BoxFit.scaleDown,child:ShopText(label,style:const TextStyle(fontSize:12,fontWeight:FontWeight.w700)))]);
    final style=OutlinedButton.styleFrom(padding:const EdgeInsets.symmetric(horizontal:3));
    return SizedBox(height:60,child:Row(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
      if(hasPhone)...[

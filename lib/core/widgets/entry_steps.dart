@@ -1,3 +1,4 @@
+import '../shop_language.dart';
 import 'package:flutter/material.dart';
 import '../../features/billing/domain/billing_calculator.dart';
 import '../constants.dart';
@@ -20,7 +21,7 @@ class _EntryStepsState extends State<EntrySteps>{
  String value(String k)=>widget.fields[k]!.text.trim();
  Widget input(String k,String label,{bool wood=false,bool rate=false})=>TextFormField(
  controller:widget.fields[k],keyboardType:wood?TextInputType.text:TextInputType.numberWithOptions(decimal:rate),
- decoration:InputDecoration(labelText:label,isDense:true,hintText:wood?'6*7+7*5':null),
+ decoration:InputDecoration(label:ShopText(label),isDense:true,hintText:wood?'6*7+7*5':null),
  validator:(raw){
  final v=raw!.trim();
  if(wood)return validWoodEntry(v)?null:'Use 6*7+7*5';
@@ -37,23 +38,23 @@ class _EntryStepsState extends State<EntrySteps>{
  final custom=widget.custom;
  final name=value(custom?'name':'customer_name');
  return PopScope(canPop:step==0,onPopInvokedWithResult:(popped,_){if(!popped&&step>0&&!widget.saving)move(-1);},
- child:Scaffold(appBar:AppBar(title:Text('New ${widget.title}')),
+ child:Scaffold(appBar:AppBar(title:ShopText('New ${widget.title}')),
  body:ListView(key:ValueKey(step),padding:const EdgeInsets.fromLTRB(16,6,16,22),children:[
  Row(children:[for(int i=0;i<3;i++)Expanded(child:Padding(padding:const EdgeInsets.symmetric(horizontal:2),child:LinearProgressIndicator(value:i<=step?1:0,borderRadius:BorderRadius.circular(4))))]),
  const SizedBox(height:10),
- Text("Step ${step+1} of 3   ·   ${['Details','Materials','Review'][step]}",style:Theme.of(context).textTheme.titleSmall),
+ ShopText("Step ${step+1} of 3   ·   ${['Details','Materials','Review'][step]}",style:Theme.of(context).textTheme.titleSmall),
  if(step==0)...widget.details,
  if(step==1)Form(key:form,child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
  const SectionTitle('Equipment'),
  for(final s in materialCatalog)Padding(padding:const EdgeInsets.only(bottom:14),child:Row(children:[
- Expanded(child:Text(s.label,style:const TextStyle(fontWeight:FontWeight.w600))),
+ Expanded(child:ShopText(s.label,style:const TextStyle(fontWeight:FontWeight.w600))),
  if(!custom)IconButton(onPressed:(){final n=int.tryParse(value(qtyKey(s)))??0;if(n>0)widget.fields[qtyKey(s)]!.text='${n-1}';},icon:const Icon(Icons.remove_circle_outline)),
  Expanded(child:input(qtyKey(s),'Qty')),
  if(!custom)IconButton(onPressed:()=>widget.fields[qtyKey(s)]!.text='${(int.tryParse(value(qtyKey(s)))??0)+1}',icon:const Icon(Icons.add_circle_outline)),
  if(custom)...[const SizedBox(width:8),Expanded(child:input(s.rateField,'Rate ₹',rate:true))]
  ])),
  const SectionTitle('Wood & runner'),
- const Text('Length × pieces, e.g. 6*7+7*5 = 77 ft'),
+ const ShopText('Length × pieces, e.g. 6*7+7*5 = 77 ft'),
  for(final s in woodCatalog)Padding(padding:const EdgeInsets.only(top:14),child:Row(children:[
  Expanded(flex:3,child:input(s.key,s.label,wood:true)),
  if(custom)...[const SizedBox(width:8),Expanded(flex:2,child:input(s.rateField,'₹ / ft',rate:true))]
@@ -68,7 +69,7 @@ class _EntryStepsState extends State<EntrySteps>{
  if(custom)reviewTotal()
  ]
  ]),
- bottomNavigationBar:SafeArea(child:Padding(padding:const EdgeInsets.all(16),child:FilledButton(onPressed:widget.saving?null:step==2?widget.save:()=>move(1),child:Text(widget.saving?'Saving…':step==2?'Save ${widget.title}':step==1?'Review':'Continue'))))));
+ bottomNavigationBar:SafeArea(child:Padding(padding:const EdgeInsets.all(16),child:FilledButton(onPressed:widget.saving?null:step==2?widget.save:()=>move(1),child:ShopText(widget.saving?'Saving…':step==2?'Save ${widget.title}':step==1?'Review':'Continue'))))));
  }
  Widget reviewTotal(){
  final b=<String,dynamic>{for(final k in widget.fields.keys)k:num.tryParse(value(k))??0};

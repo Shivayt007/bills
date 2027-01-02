@@ -1,3 +1,4 @@
+import '../../../core/shop_language.dart';
 import 'bill_form_screen.dart';
 import '../../../core/widgets/records.dart';
 import '../../column_box/data/column_box_repository.dart';
@@ -53,13 +54,13 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
           .toLowerCase().contains(query);
     }).toList()..sort((a, b) => '${b['created_at'] ?? ''}'.compareTo('${a['created_at'] ?? ''}'));
     return Scaffold(
-      appBar: AppBar(title: const Text('Bills'), actions: [
+      appBar: AppBar(title: const ShopText('Bills'), actions: [
         PopupMenuButton<String>(tooltip:'Other bills', icon:const Icon(Icons.folder_open_outlined),
           onSelected:(type)=>Navigator.push(context,MaterialPageRoute(builder:(_)=>type=='custom'
             ? const CustomBillScreen() : const ColumnBoxBillsListScreen())),
           itemBuilder:(_)=>const [
-            PopupMenuItem(value:'custom',child:Text('Custom bills')),
-            PopupMenuItem(value:'column',child:Text('Column box bills'))]),
+            PopupMenuItem(value:'custom',child:ShopText('Custom bills')),
+            PopupMenuItem(value:'column',child:ShopText('Column box bills'))]),
         IconButton(tooltip: 'Refresh bills', onPressed: () { ref.invalidate(billsProvider); ref.invalidate(customBillsProvider); ref.invalidate(columnBoxBillsProvider); },
           icon: const Icon(Icons.refresh_outlined)),
       ]),
@@ -70,11 +71,11 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
               Expanded(child:TextButton(onPressed:()=>setState((){kind=k;filter=k=='Rental'?'Open':'All';}),
                 style:TextButton.styleFrom(padding:const EdgeInsets.symmetric(horizontal:2),
                   backgroundColor:k==kind?AppPalette.of(context).subtle:null),
-                child:FittedBox(child:Text(k,style:TextStyle(fontWeight:k==kind?FontWeight.w900:FontWeight.w500))))) ]),
+                child:FittedBox(child:ShopText(k,style:TextStyle(fontWeight:k==kind?FontWeight.w900:FontWeight.w500))))) ]),
             const SizedBox(height: AppSpace.xs),
             TextField(controller: search, onChanged: (_) => setState(() {}),
               textInputAction: TextInputAction.search,
-              decoration: InputDecoration(labelText: 'Search bills',
+              decoration: InputDecoration(label:ShopText('Search bills'),
                 hintText: 'Bill number, customer, mobile or site',
                 prefixIcon: const Icon(Icons.search),
                 suffixIcon: search.text.isEmpty ? null : IconButton(
@@ -85,14 +86,14 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
             SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
               for (final item in ['All', 'Pending','Paid',if(kind=='Rental') ...['Open','Closed']]) Padding(
                 padding: const EdgeInsets.only(right: AppSpace.xs),
-                child: ChoiceChip(label: Text(item), selected: filter == item,
+                child: ChoiceChip(label: ShopText(item), selected: filter == item,
                   onSelected: (_) => setState(() => filter = item))),
             ])),
             const SizedBox(height: AppSpace.sm),
-            Text('${rows.length} ${rows.length == 1 ? 'bill' : 'bills'}',
+            ShopText('${rows.length} ${rows.length == 1 ? 'bill' : 'bills'}',
               style: Theme.of(context).textTheme.bodySmall),
           ])),
-        Expanded(child: sources.any((v)=>v.hasError)?const Center(child:Text('Could not load bills. Tap refresh.')):
+        Expanded(child: sources.any((v)=>v.hasError)?const Center(child:ShopText('Could not load bills. Tap refresh.')):
           sources.any((v)=>v.isLoading)?const LoadingCards():rows.isEmpty
           ? const Center(child: EmptyState(title: 'No matching bills',
               description: 'Try another search or filter, or create a rental bill.'))

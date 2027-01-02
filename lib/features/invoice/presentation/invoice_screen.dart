@@ -1,3 +1,5 @@
+import '../../../core/shop_language.dart';
+import '../../../core/paper_pdf.dart';
 import '../../billing/domain/bill_detail_view.dart';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -153,7 +155,7 @@ class _InvoiceScreenState extends ConsumerState<InvoiceScreen> {
     final first = parseBillingDate(widget.bill['start_date']);
     final days = (widget.bill['cycle_days'] as num?)?.toInt() ?? 30;
     final nextStart = first?.add(Duration(days: cycles.length * days));
-    return Scaffold(appBar: AppBar(title: const Text('Rental invoice'), actions: [
+    return Scaffold(appBar: AppBar(title: const ShopText('Rental invoice'), actions: [editNames(context,widget.bill),
       IconButton(onPressed: working ? null : shareImage, tooltip: 'Share as image',
         icon: const Icon(Icons.image_outlined)),
       IconButton(onPressed: working ? null : sharePdf, tooltip: 'Share as PDF',
@@ -161,27 +163,27 @@ class _InvoiceScreenState extends ConsumerState<InvoiceScreen> {
     ]), body: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 650),
       child: ListView(padding: const EdgeInsets.all(12), children: [
         DropdownButtonFormField<int>(value: selectedCycle, isExpanded: true,
-          decoration: const InputDecoration(labelText: 'Invoice cycle',
+          decoration: const InputDecoration(label:ShopText('Invoice cycle'),
             prefixIcon: Icon(Icons.calendar_month_outlined)),
           items: [
             for (final c in cycles) DropdownMenuItem(value: (c['index'] as num).toInt(),
-              child: Text('Cycle #${c['index']} · ${displayDate(c['start_date'])} – ${displayDate(c['end_date'])}')),
+              child: ShopText('Cycle #${c['index']} · ${displayDate(c['start_date'])} – ${displayDate(c['end_date'])}')),
             if (widget.bill['status'] != 'closed') DropdownMenuItem(value: cycles.length + 1,
-              child: Text('Upcoming cycle #${cycles.length + 1} · ${nextStart == null ? 'Preview' : displayDate(nextStart)}')),
+              child: ShopText('Upcoming cycle #${cycles.length + 1} · ${nextStart == null ? 'Preview' : displayDate(nextStart)}')),
           ],
           onChanged: working ? null : (value) => setState(() => selectedCycle = value!)),
         if (data.isUpcoming) const Padding(padding: EdgeInsets.symmetric(vertical: 10),
-          child: Text('Advance preview only · The upcoming charge is not added to the bill until its cycle starts.',
+          child: ShopText('Advance preview only · The upcoming charge is not added to the bill until its cycle starts.',
             style: TextStyle(color: invoiceGold, fontWeight: FontWeight.w700))),
         const SizedBox(height: 12),
-        RepaintBoundary(key: capture, child: InvoicePaper(data: data)),
+        RepaintBoundary(key: capture, child: LanguageScope(Output.invoice,child: InvoicePaper(data: data))),
         const SizedBox(height: 16),
         Row(children: [
           Expanded(child: OutlinedButton.icon(onPressed: working ? null : sharePdf,
-            icon: const Icon(Icons.picture_as_pdf_outlined), label: const Text('Share PDF'))),
+            icon: const Icon(Icons.picture_as_pdf_outlined), label: const ShopText('Share PDF'))),
           const SizedBox(width: 8),
           Expanded(child: FilledButton.icon(onPressed: working ? null : shareImage,
-            icon: const Icon(Icons.share_outlined), label: const Text('Share image'))),
+            icon: const Icon(Icons.share_outlined), label: const ShopText('Share image'))),
         ]),
       ]))));
   }
@@ -199,19 +201,19 @@ class _InvoiceScreenState extends ConsumerState<InvoiceScreen> {
       ]));
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not share image: $error')));
+        SnackBar(content: ShopText('Could not share image: $error')));
     } finally { if (mounted) setState(() => working = false); }
   }
   Future<void> sharePdf() async {
     setState(() => working = true);
     try {
       final logo = await rootBundle.load('assets/sa-traders-logo.jpg');
-      final bytes = await buildInvoicePdf(invoiceData(), logo.buffer.asUint8List());
+      final bytes = languages.mode(Output.invoice)!=Lang.english ? await paperPdf(capture) : await buildInvoicePdf(invoiceData(), logo.buffer.asUint8List());
       await Printing.sharePdf(bytes: bytes, filename:
         'SA-Traders-${widget.bill['bill_no']}-Cycle-$selectedCycle.pdf');
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not create PDF: $error')));
+        SnackBar(content: ShopText('Could not create PDF: $error')));
     } finally { if (mounted) setState(() => working = false); }
   }
 }
@@ -220,7 +222,8 @@ class InvoicePaper extends StatelessWidget {
   const InvoicePaper({super.key, required this.data});
   final InvoiceData data;
   @override Widget build(BuildContext context) {
-    final b = data.bill;
+    LanguageUpdates.watch(context);
+    final b = {...data.bill,"name":billPerson(data.bill,Output.invoice),"place":billPerson(data.bill,Output.invoice,site:true)};
     return FittedBox(fit:BoxFit.fitWidth,alignment:Alignment.topCenter,
       child:MediaQuery.withNoTextScaling(child:Container(width:485,color: Colors.white, padding: const EdgeInsets.all(20),
       child: DefaultTextStyle(style: const TextStyle(fontFamily: 'serif',
@@ -229,22 +232,22 @@ class InvoicePaper extends StatelessWidget {
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Row(children: [InvoiceMark(), SizedBox(width: 7),
-                Flexible(child: Text(businessName, maxLines: 1,
+                Flexible(child: ShopText(businessName, maxLines: 1,
                   style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900)))]),
-              const Text('SCAFFOLDING & CONSTRUCTION MATERIALS', style:
+              const ShopText('SCAFFOLDING & CONSTRUCTION MATERIALS', style:
                 TextStyle(fontSize: 8, fontWeight: FontWeight.w800, color: invoiceGold)),
               const SizedBox(height: 4),
-              const Text(businessAddress + ' · Ph: ' + businessPhones,
+              const ShopText(businessAddress + ' · Ph: ' + businessPhones,
                 style: TextStyle(fontSize: 8, color: invoiceMuted)),
             ])),
             const SizedBox(width: 8),
             Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              Text(data.isUpcoming ? 'UPCOMING · ADVANCE PREVIEW' : 'RENTAL INVOICE',
+              ShopText(data.isUpcoming ? 'UPCOMING · ADVANCE PREVIEW' : 'RENTAL INVOICE',
                 style: const TextStyle(fontSize: 8, color: invoiceMuted)),
               const SizedBox(height: 4),
-              Text('#${data.number}',style:const TextStyle(fontSize:24,fontWeight:FontWeight.w900)),
-              Text('Date: ' + displayDate(shopDay()), style: const TextStyle(fontSize: 8)),
-              Text('Cycle #${data.cycle['index']}',
+              ShopText('#${data.number}',style:const TextStyle(fontSize:24,fontWeight:FontWeight.w900)),
+              ShopText('Date: ' + displayDate(shopDay()), style: const TextStyle(fontSize: 8)),
+              ShopText('Cycle #${data.cycle['index']}',
                 style: const TextStyle(fontSize: 8)),
             ]),
           ]),
@@ -289,9 +292,9 @@ class InvoicePaper extends StatelessWidget {
                   padding:const EdgeInsets.symmetric(horizontal:10,vertical:6),
                   child:DefaultTextStyle(style:TextStyle(fontSize:13,fontWeight:FontWeight.w600,
                     color:line==data.summary.last?Colors.white:const Color(0xff162b49)),
-                    child:Row(children:[Expanded(child:Text(line.$1)),Text(moneyLabel(line.$2))]))),
+                    child:Row(children:[Expanded(child:ShopText(line.$1)),ShopText(moneyLabel(line.$2))]))),
               Container(width: double.infinity, color: Colors.white, padding: const EdgeInsets.all(7),
-                child: Text('Advance: ' + moneyLabel(data.advance) + ' (Refundable)  ·  '
+                child: ShopText('Advance: ' + moneyLabel(data.advance) + ' (Refundable)  ·  '
                   + (b['cycle_days'] ?? 30).toString() + '-day cycle  ·  Transport Cycle #1 only',
                   style: const TextStyle(fontSize: 8, fontWeight: FontWeight.w700))),
             ])),
@@ -299,16 +302,16 @@ class InvoicePaper extends StatelessWidget {
           Container(width: double.infinity, color: invoicePale,
             padding: const EdgeInsets.all(8), child: Column(
               crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('TERMS & CONDITIONS', style: TextStyle(fontSize: 8,
+                const ShopText('TERMS & CONDITIONS', style: TextStyle(fontSize: 8,
                   fontWeight: FontWeight.w900, color: invoiceNavy)),
                 const SizedBox(height: 4),
-                Text(data.terms, style: const TextStyle(fontSize: 8.5, height: 1.3)),
+                ShopText(data.terms==defaultInvoiceTerms?bilingual(data.terms,"1) பில்லின்படி 15/20/30 நாட்களுக்கு வாடகை.\n2) போக்குவரத்து மற்றும் ஏற்று இறக்குக் கூலி முதல் சுற்றில் மட்டும்.\n3) முன்பணம் திருப்பித் தரப்படும் வைப்பு.\n4) சேதமான அல்லது காணாமல் போன பொருட்களுக்குத் தனிக் கட்டணம்.\n5) ஒப்புக்கொண்ட காலத்தில் பணம் செலுத்தவும்.",languages.mode(Output.invoice),separator:"\n"):data.terms, style: const TextStyle(fontSize: 8.5, height: 1.3)),
               ])),
           const SizedBox(height: 28),
           const Row(children:[Expanded(child:Divider(color:invoiceMuted)),SizedBox(width:155),Expanded(child:Divider(color:invoiceMuted))]),
           const Row(children: [
-            Expanded(child: Text('CUSTOMER SIGNATURE', style: TextStyle(color: invoiceMuted, fontSize: 8))),
-            Expanded(child: Text('FOR S.A TRADERS', textAlign: TextAlign.right,
+            Expanded(child: ShopText('CUSTOMER SIGNATURE', style: TextStyle(color: invoiceMuted, fontSize: 8))),
+            Expanded(child: ShopText('FOR S.A TRADERS', textAlign: TextAlign.right,
               style: TextStyle(color: invoiceMuted, fontSize: 8))),
           ]),
         ])))));
@@ -316,28 +319,28 @@ class InvoicePaper extends StatelessWidget {
   Widget _info(String label, List<String> values) => Container(
     color: invoicePale, padding: const EdgeInsets.all(8),
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(label, style: const TextStyle(color: invoiceGold, fontSize: 10, fontWeight: FontWeight.w800)),
-      const SizedBox(height: 3), ...values.map((v) => Text(v, style: const TextStyle(fontSize: 8))),
+      ShopText(label, style: const TextStyle(color: invoiceGold, fontSize: 10, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 3), ...values.map((v) => ShopText(v, style: const TextStyle(fontSize: 8))),
     ]));
   Widget _caption(String label) => Padding(padding: const EdgeInsets.only(top: 12, bottom: 5),
-    child: Text(label, style: const TextStyle(color: invoiceGold, fontSize: 10,
+    child: ShopText(label, style: const TextStyle(color: invoiceGold, fontSize: 10,
       fontWeight: FontWeight.w900, letterSpacing: 1)));
   Widget _heading(List<String> values, List<int> widths) => Container(decoration:const BoxDecoration(border:Border(bottom:BorderSide(color:invoiceNavy))),
     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
     child: Row(children: List.generate(values.length, (i) => Expanded(flex: widths[i],
-      child: Text(values[i], textAlign: i == 0 ? TextAlign.left : TextAlign.right,
+      child: ShopText(values[i], textAlign: i == 0 ? TextAlign.left : TextAlign.right,
         style: const TextStyle(color: invoiceNavy, fontSize: 9, fontWeight: FontWeight.w800))))));
   Widget _row(List<String> values, List<int> widths, {bool highlight = false}) =>
     Container(decoration:BoxDecoration(color: highlight ? invoiceWarm : Colors.white,border:const Border(bottom:BorderSide(color:Color(0xffd5cec5),width:.6))),
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
       child: Row(children: List.generate(values.length, (i) => Expanded(flex: widths[i],
-        child: Text(values[i],
+        child: ShopText(values[i],
           textAlign: i == 0 ? TextAlign.left : TextAlign.right,
           style: TextStyle(fontSize: 9, fontWeight: highlight ? FontWeight.w800 : FontWeight.w500))))));
   Widget _total(String label, num value, {bool gold = false}) => Expanded(
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(label, style: const TextStyle(color: invoiceMuted, fontSize: 8)),
-      FittedBox(child: Text(moneyLabel(value), style: TextStyle(
+      ShopText(label, style: const TextStyle(color: invoiceMuted, fontSize: 8)),
+      FittedBox(child: ShopText(moneyLabel(value), style: TextStyle(
         color: gold ? invoiceGold : invoiceNavy, fontSize: 15, fontWeight: FontWeight.w900))),
     ]));
 }
@@ -348,7 +351,7 @@ class InvoiceMark extends StatelessWidget {
     decoration: BoxDecoration(color: invoicePale, borderRadius: BorderRadius.circular(6),
       border: Border.all(color: invoiceGold, width: 1.3)),
     alignment: Alignment.center,
-    child: const Text('SA', style: TextStyle(color: invoiceNavy,
+    child: const ShopText('SA', style: TextStyle(color: invoiceNavy,
       fontWeight: FontWeight.w900, fontSize: 18, letterSpacing: -2)));
 }
 

@@ -1,3 +1,4 @@
+import '../../../core/shop_language.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants.dart';
@@ -17,7 +18,7 @@ Map<String,Map<String,dynamic>>? baseline;
 String reason='Stock count',query='',selected='';
 @override void dispose(){for(final c in fields.values)c.dispose();super.dispose();}
 @override Widget build(BuildContext context){final state=ref.watch(inventoryProvider);
-if(state.hasError)return Center(child:TextButton(onPressed:()=>ref.invalidate(inventoryProvider),child:const Text('Retry inventory')));
+if(state.hasError)return Center(child:TextButton(onPressed:()=>ref.invalidate(inventoryProvider),child:const ShopText('Retry inventory')));
 if(!state.hasValue)return const Center(child:CircularProgressIndicator());
 final inventory=state.requireValue;
 baseline??={for(final x in inventory)'${x['item']}':x};
@@ -39,26 +40,26 @@ final map={for(final x in inventory)'${x['item']}':x};final bills=ref.watch(hydr
      check('${s.label} · $key ft',(sizes?[key] as num?)?.toInt(),rentedWood[s.key]![key]??0);
    }
  }
- return DefaultTabController(length:2,child:Scaffold(appBar:AppBar(title:const Text('Inventory'),bottom:const TabBar(tabs:[Tab(text:'On rent'),Tab(text:'Stock')])),body:TabBarView(children:[
-ListView(padding:const EdgeInsets.fromLTRB(14,14,14,100),children:[const Text('Materials with customers',style:TextStyle(fontSize:17,fontWeight:FontWeight.w800)),const SizedBox(height:6),Text('${matches.length} of ${holdings.length} open bills'),
+ return DefaultTabController(length:2,child:Scaffold(appBar:AppBar(title:const ShopText('Inventory'),bottom:const TabBar(tabs:[Tab(text:'On rent'),Tab(text:'Stock')])),body:TabBarView(children:[
+ListView(padding:const EdgeInsets.fromLTRB(14,14,14,100),children:[const ShopText('Materials with customers',style:TextStyle(fontSize:17,fontWeight:FontWeight.w800)),const SizedBox(height:6),ShopText('${matches.length} of ${holdings.length} open bills'),
  const SizedBox(height:12),
  TextField(onChanged:(v)=>setState(()=>query=v.trim().toLowerCase()),decoration:const InputDecoration(isDense:true,prefixIcon:Icon(Icons.search),hintText:'Customer, mobile, site or bill')),
  SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:[
  for(final entry in {'':'All',for(final spec in materialCatalog)spec.key:spec.label}.entries)
- Padding(padding:const EdgeInsets.only(right:6),child:ChoiceChip(showCheckmark:false,label:Text(entry.value),selected:selected==entry.key,onSelected:(_)=>setState(()=>selected=entry.key)))
+ Padding(padding:const EdgeInsets.only(right:6),child:ChoiceChip(showCheckmark:false,label:ShopText(entry.value),selected:selected==entry.key,onSelected:(_)=>setState(()=>selected=entry.key)))
  ])),
- if(matches.isEmpty)const ListTile(title:Text('No matching bills'))else MaterialHoldingsTable(rows:matches,showCustomer:true,onOpenBill:(id)=>openBill(context,id)), ]),ListView(padding:const EdgeInsets.fromLTRB(14,14,14,100),children:[
+ if(matches.isEmpty)const ListTile(title:ShopText('No matching bills'))else MaterialHoldingsTable(rows:matches,showCustomer:true,onOpenBill:(id)=>openBill(context,id)), ]),ListView(padding:const EdgeInsets.fromLTRB(14,14,14,100),children:[
  if(alerts.isNotEmpty)Card(child:ExpansionTile(key:const PageStorageKey('stock-alerts'),initiallyExpanded:true,leading:const Icon(Icons.warning_amber_rounded),
- title:Text('Stock alerts (${alerts.length})'),subtitle:const Text('10% or less available, short or uncounted'),
- children:[for(final alert in alerts)ListTile(dense:true,title:Text(alert))])),
- const Text('Material stock',style:TextStyle(fontSize:17,fontWeight:FontWeight.w800)),const SizedBox(height:12),...materialCatalog.map((s){final stock=((map[s.key]?['stock_qty'] as num?)?.toInt()??0);final ctrl=fields.putIfAbsent(s.key,()=>TextEditingController(text:'$stock'));return Card(margin:const EdgeInsets.only(bottom:9),child:Padding(padding:const EdgeInsets.all(14),child:Row(children:[Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(s.label,style:const TextStyle(fontWeight:FontWeight.w700)),Text('${rented[s.key]} on rent · ${stock-rented[s.key]!} available',style:TextStyle(color:AppPalette.of(context).muted,fontSize:12))])),SizedBox(width:96,child:TextField(controller:ctrl,keyboardType:TextInputType.number,textAlign:TextAlign.end,decoration:const InputDecoration(labelText:'Stock')))])));}),const SectionTitle('Wood stock'),...woodCatalog.map((s){final raw=map[s.key]?['stock_map'] as Map? ?? {};final text=woodToText(Map<String,int>.from(raw.map((k,v)=>MapEntry('$k',(v as num).toInt()))));final ctrl=fields.putIfAbsent(s.key,()=>TextEditingController(text:text=='0'?'':text));final out=woodToText(rentedWood[s.key]);return Card(margin:const EdgeInsets.only(bottom:9),child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(s.label,style:const TextStyle(fontWeight:FontWeight.w700)),Text('On rent: $out',style:TextStyle(color:AppPalette.of(context).muted,fontSize:12)),const SizedBox(height:8),TextField(controller:ctrl,decoration:const InputDecoration(labelText:'Total sizes and pieces',hintText:'8×20+10×10'))])));}),const SizedBox(height:12),DropdownButtonFormField<String>(initialValue:reason,decoration:const InputDecoration(labelText:'Adjustment reason'),
- items:[for(final r in ['Stock count','Purchase','Damage','Loss','Repair'])DropdownMenuItem(value:r,child:Text(r))],
+ title:ShopText('Stock alerts (${alerts.length})'),subtitle:const ShopText('10% or less available, short or uncounted'),
+ children:[for(final alert in alerts)ListTile(dense:true,title:ShopText(alert))])),
+ const ShopText('Material stock',style:TextStyle(fontSize:17,fontWeight:FontWeight.w800)),const SizedBox(height:12),...materialCatalog.map((s){final stock=((map[s.key]?['stock_qty'] as num?)?.toInt()??0);final ctrl=fields.putIfAbsent(s.key,()=>TextEditingController(text:'$stock'));return Card(margin:const EdgeInsets.only(bottom:9),child:Padding(padding:const EdgeInsets.all(14),child:Row(children:[Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[ShopText(s.label,style:const TextStyle(fontWeight:FontWeight.w700)),ShopText('${rented[s.key]} on rent · ${stock-rented[s.key]!} available',style:TextStyle(color:AppPalette.of(context).muted,fontSize:12))])),SizedBox(width:96,child:TextField(controller:ctrl,keyboardType:TextInputType.number,textAlign:TextAlign.end,decoration:const InputDecoration(label:ShopText('Stock'))))])));}),const SectionTitle('Wood stock'),...woodCatalog.map((s){final raw=map[s.key]?['stock_map'] as Map? ?? {};final text=woodToText(Map<String,int>.from(raw.map((k,v)=>MapEntry('$k',(v as num).toInt()))));final ctrl=fields.putIfAbsent(s.key,()=>TextEditingController(text:text=='0'?'':text));final out=woodToText(rentedWood[s.key]);return Card(margin:const EdgeInsets.only(bottom:9),child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[ShopText(s.label,style:const TextStyle(fontWeight:FontWeight.w700)),ShopText('On rent: $out',style:TextStyle(color:AppPalette.of(context).muted,fontSize:12)),const SizedBox(height:8),TextField(controller:ctrl,decoration:const InputDecoration(label:ShopText('Total sizes and pieces'),hintText:'8×20+10×10'))])));}),const SizedBox(height:12),DropdownButtonFormField<String>(initialValue:reason,decoration:const InputDecoration(label:ShopText('Adjustment reason')),
+ items:[for(final r in ['Stock count','Purchase','Damage','Loss','Repair'])DropdownMenuItem(value:r,child:ShopText(r))],
  onChanged:(v)=>setState(()=>reason=v!)),
- const SizedBox(height:12),FilledButton.icon(onPressed:busy?null:save,icon:const Icon(Icons.save_outlined),label:Text(busy?'Saving…':'Save inventory')),
- TextButton(onPressed:busy?null:(){for(final f in fields.values){f.dispose();}fields.clear();setState(()=>baseline=null);ref.invalidate(inventoryProvider);},child:const Text('Discard edits and reload')),
+ const SizedBox(height:12),FilledButton.icon(onPressed:busy?null:save,icon:const Icon(Icons.save_outlined),label:ShopText(busy?'Saving…':'Save inventory')),
+ TextButton(onPressed:busy?null:(){for(final f in fields.values){f.dispose();}fields.clear();setState(()=>baseline=null);ref.invalidate(inventoryProvider);},child:const ShopText('Discard edits and reload')),
  const SectionTitle('Recent stock adjustments'),
- for(final m in movements.take(50))ListTile(title:Text("${m['label']} · ${m['reason']}"),
- subtitle:Text("${m['from']} → ${m['to']} · ${displayDate(m['date'])}"))])])));}
+ for(final m in movements.take(50))ListTile(title:ShopText("${m['label']} · ${m['reason']}"),
+ subtitle:ShopText("${m['from']} → ${m['to']} · ${displayDate(m['date'])}"))])])));}
 
 Future<void> save()async{
  setState(()=>busy=true);
@@ -83,8 +84,8 @@ Future<void> save()async{
    if(ops.isEmpty)return;
    await repo.checkedBatch(ops);
    for(final op in ops.where((x)=>x.store=='inventory')){baseline![op.data['item']]=op.data;}
-   if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Inventory saved')));
- }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Save failed: $e')));}
+   if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:ShopText('Inventory saved')));
+ }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:ShopText('Save failed: $e')));}
  finally{if(mounted)setState(()=>busy=false);}
 }
 }

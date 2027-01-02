@@ -1,3 +1,4 @@
+import '../../../core/shop_language.dart';
 import '../../receipts.dart';
 import 'material_statement.dart';
 import '../../../core/theme/glass_design.dart';
@@ -41,12 +42,12 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
     final fetched = ref.watch(billDetailProvider(billNo));
     final raw = cached ?? fetched.asData?.value;
     if (raw == null) return Scaffold(
-      appBar: AppBar(title: Text('Bill #$billNo')),
+      appBar: AppBar(title: ShopText('Bill #$billNo')),
       body: Center(child: fetched.isLoading ? const LoadingCards() :
         Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(fetched.hasError ? 'Could not load bill' : 'Bill not found'),
+          ShopText(fetched.hasError ? 'Could not load bill' : 'Bill not found'),
           TextButton(onPressed: () => ref.invalidate(billDetailProvider(billNo)),
-            child: const Text('Retry')),
+            child: const ShopText('Retry')),
         ])));
     final now = DateTime.now().toUtc();
     final b = hydrateRentalBill(raw, today: shopDay(now));
@@ -78,9 +79,9 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
     ]..sort((a,z)=>'${z.entry['date']??''}'.compareTo('${a.entry['date']??''}'));
     final p = AppPalette.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text('Bill #$billNo'), actions: [
+      appBar: AppBar(title: ShopText('Bill #$billNo'), actions: [
         TextButton(onPressed: () => _invoice(context,b),
-          child: const Text('Invoice')),
+          child: const ShopText('Invoice')),
         PopupMenuButton<String>(tooltip:'Bill options',onSelected:(choice) async {
           if(choice=='edit') {
             final updated=await Navigator.push<bool>(context,MaterialPageRoute(
@@ -92,9 +93,9 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
             await _deleteBill(context,ref);
           }
         },itemBuilder:(_)=>[
-          if(b['settlement']==null) const PopupMenuItem(value:'edit',child:Text('Edit bill')),
-          if(b['status']!='closed') const PopupMenuItem(value:'close',child:Text('Close bill')),
-          const PopupMenuItem(value:'delete',child:Text('Delete bill')),
+          if(b['settlement']==null) const PopupMenuItem(value:'edit',child:ShopText('Edit bill')),
+          if(b['status']!='closed') const PopupMenuItem(value:'close',child:ShopText('Close bill')),
+          const PopupMenuItem(value:'delete',child:ShopText('Delete bill')),
         ]),
       ]),
 
@@ -106,18 +107,18 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
               Icon(Icons.person_outline,color:p.accent),
               const SizedBox(width:12),
               Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-                Text("${b['name']??'Customer'}",maxLines:1,overflow:TextOverflow.ellipsis,style:Theme.of(context).textTheme.titleMedium),
-                if('${b['place']??''}'.isNotEmpty)Text('${b['place']}',maxLines:1,overflow:TextOverflow.ellipsis,style:Theme.of(context).textTheme.bodySmall),
-                if ('${b['mobile']??''}'.trim().isNotEmpty) Text('${b['mobile']}',style:Theme.of(context).textTheme.bodySmall),
+                ShopText("${b['name']??'Customer'}",maxLines:1,overflow:TextOverflow.ellipsis,style:Theme.of(context).textTheme.titleMedium),
+                if('${b['place']??''}'.isNotEmpty)ShopText('${b['place']}',maxLines:1,overflow:TextOverflow.ellipsis,style:Theme.of(context).textTheme.bodySmall),
+                if ('${b['mobile']??''}'.trim().isNotEmpty) ShopText('${b['mobile']}',style:Theme.of(context).textTheme.bodySmall),
               ])),
-              Text(b['status']=='closed'?'Closed':'Open',style:TextStyle(color:b['status']=='closed'?p.muted:p.positive,fontWeight:FontWeight.bold)),
+              ShopText(b['status']=='closed'?'Closed':'Open',style:TextStyle(color:b['status']=='closed'?p.muted:p.positive,fontWeight:FontWeight.bold)),
             ]))),
           TabBar(
             labelPadding: EdgeInsets.symmetric(horizontal: 3),
             indicatorSize: TabBarIndicatorSize.tab,
             tabs: [
               for (final label in ['Summary', 'Cycles', 'Materials', 'Payments'])
-                Tab(child: FittedBox(fit: BoxFit.scaleDown, child: Text(label))),
+                Tab(child: FittedBox(fit: BoxFit.scaleDown, child: ShopText(label))),
             ],
           ),
           Expanded(child: TabBarView(children: [
@@ -128,9 +129,9 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
                 Row(children:[
                   for(final entry in {'Total':b['total_due'],'Paid':b['total_paid'],'Due':b['pending']}.entries)
                     Expanded(child:Column(children:[
-                      Text(entry.key,style:Theme.of(context).textTheme.bodySmall),
+                      ShopText(entry.key,style:Theme.of(context).textTheme.bodySmall),
                       const SizedBox(height:5),
-                      FittedBox(fit:BoxFit.scaleDown,child:Text(_money(entry.value),
+                      FittedBox(fit:BoxFit.scaleDown,child:ShopText(_money(entry.value),
                         style:TextStyle(fontWeight:FontWeight.w800,fontSize:18,color:entry.key=='Paid'?p.positive:p.ink)))
                     ])),
                 ]),
@@ -144,8 +145,8 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
               if(statement.previous>0)...[
                 GlassCard(child:ExpansionTile(key:PageStorageKey('$billNo-prior'),
                   tilePadding:EdgeInsets.zero,
-                  title:Text('Previous due · ${_money(statement.previous)}',style:TextStyle(color:p.warning)),
-                  subtitle:Text('Current due · ${_money(statement.current)}'),
+                  title:ShopText('Previous due · ${_money(statement.previous)}',style:TextStyle(color:p.warning)),
+                  subtitle:ShopText('Current due · ${_money(statement.current)}'),
                   children:[for(final item in statement.earlier.entries)
                     _pair('Cycle #${item.key}',_money(item.value)),
                     if(statement.adjustment!=0)_pair('Adjustment',_money(statement.adjustment))])),
@@ -154,25 +155,25 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
               _designCard('Rental summary',Icons.calendar_month_outlined,[
                 if(active!=null)...[
                   _pair('Cycle', "#${active['index']} · ${b['cycle_days']??30} days"),
-                  Text("${displayDate(active['start_date'])} – ${displayDate(active['end_date'])}"),
+                  ShopText("${displayDate(active['start_date'])} – ${displayDate(active['end_date'])}"),
                 ],
                 _pair(b['settlement']==null?'Deposit':'Refunded',_money(b['advance_locked']??0)),
                 const Divider(),
-                Text(cycles.isEmpty?'No rental cycles yet':pendingCycles.isEmpty?'All started cycles paid':
+                ShopText(cycles.isEmpty?'No rental cycles yet':pendingCycles.isEmpty?'All started cycles paid':
                   "${pendingCycles.length} pending · Oldest #${pendingCycles.first.index} · ${_money(pendingCycles.first.pending)}",
                   style:TextStyle(color:pendingCycles.isEmpty?p.positive:p.warning)),
               ]),
               const SizedBox(height:12),
               _designCard('Customer account',Icons.people_outline,[
-                Text('${customerBills.length} open bills · ${_money(customerPending)} combined pending',
+                ShopText('${customerBills.length} open bills · ${_money(customerPending)} combined pending',
                   style:Theme.of(context).textTheme.titleMedium),
                 ExpansionTile(key:PageStorageKey('$billNo-customer'),tilePadding:EdgeInsets.zero,
-                  title:const Text('View customer bills'),children:[
+                  title:const ShopText('View customer bills'),children:[
                     for(final row in customerBills) ListTile(
                       contentPadding:EdgeInsets.zero,
-                      title:Text('Bill #${row.billNo} · ${_money((row.bill['pending'] as num?)??0)} pending'),
-                      subtitle:Text('${displayDate(row.bill['start_date'])} · ${row.bill['place']??'—'}'),
-                      trailing:row.billNo==billNo ? const Text('Current') :
+                      title:ShopText('Bill #${row.billNo} · ${_money((row.bill['pending'] as num?)??0)} pending'),
+                      subtitle:ShopText('${displayDate(row.bill['start_date'])} · ${row.bill['place']??'—'}'),
+                      trailing:row.billNo==billNo ? const ShopText('Current') :
                         const Icon(Icons.chevron_right),
                       onTap:row.billNo==billNo ? null : ()=>Navigator.push(context,
                         MaterialPageRoute(builder:(_)=>BillDetailScreen(billNo:row.billNo)))),
@@ -181,20 +182,20 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
             ]),
             _section('cycles', [
               _designCard('Rental cycles',Icons.calendar_month_outlined,[
-                if (cycles.isEmpty) const Text('No rental cycles yet')
+                if (cycles.isEmpty) const ShopText('No rental cycles yet')
                 else ...overview.cycles.map((view)=>_cycle(view,b,cycles)),
                 if(b['status']!='closed') Padding(padding:const EdgeInsets.only(top:12),
                   child:OutlinedButton.icon(onPressed:()=>_invoice(context,b,cycles.length+1),
                     icon:const Icon(Icons.calendar_today_outlined),
-                    label:const Text('Next cycle invoice'))),
+                    label:const ShopText('Next cycle invoice'))),
               ]),
             ]),
             _section('materials', [
               BillMaterialStatement(b,key:ValueKey(billNo)),
-              OutlinedButton.icon(icon:const Icon(Icons.people_outline),label:const Text('All customer bills'),
+              OutlinedButton.icon(icon:const Icon(Icons.people_outline),label:const ShopText('All customer bills'),
                 onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>CustomerMaterialStatementScreen(customerBill:b)))),
-              ExpansionTile(key:PageStorageKey('$billNo-movement'),title:const Text('Manage delivery & return slips'),leading:const Icon(Icons.history),children:[
-                if(materialEvents.isEmpty) const Text('No returns or additions recorded')
+              ExpansionTile(key:PageStorageKey('$billNo-movement'),title:const ShopText('Manage delivery & return slips'),leading:const Icon(Icons.history),children:[
+                if(materialEvents.isEmpty) const ShopText('No returns or additions recorded')
                 else ...materialEvents.map((event)=>_historyCard(context,ref,b,event.entry,
                   isReturn:event.isReturn,originalIndex:event.index)),
               ]),
@@ -204,10 +205,10 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
                     '${item.label}: ${billQuantities(b)[item.key]}',
                   for(final item in woodCatalog)if(parseWoodSizes(b[item.key]).isNotEmpty)
                     '${item.label}: ${woodToText(parseWoodSizes(b[item.key]))}',
-                ]),label:const Text('Share initial issue slip')),
+                ]),label:const ShopText('Share initial issue slip')),
               const SizedBox(height:14),
               _designCard('Current cycle rent',Icons.layers_outlined,[
-                Text(active == null ? 'No active cycle' :
+                ShopText(active == null ? 'No active cycle' :
                   '${displayDate(active['start_date'])} – ${displayDate(active['end_date'])}  ·  Cycle ${active['index']}',
                   style:Theme.of(context).textTheme.bodySmall),
                 const SizedBox(height:12),
@@ -217,28 +218,28 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
             ]),
             _section('payments', [
               if(historyRows(b['payment_audit']).isNotEmpty)
-                ExpansionTile(key:PageStorageKey('$billNo-corrections'),title:const Text('Payment corrections'),leading:const Icon(Icons.history),
+                ExpansionTile(key:PageStorageKey('$billNo-corrections'),title:const ShopText('Payment corrections'),leading:const Icon(Icons.history),
                   children:[for(final event in historyRows(b['payment_audit']).reversed)
-                    ListTile(title:Text("${event['action']} · ${_money(event['before']?['amount']??event['payment']?['amount']??0)}${event['after']==null?'':' → ${_money(event['after']['amount']??0)}'}"),
-                      subtitle:Text("${event['at']??event['deleted_at']??''} · ${event['by']??event['deleted_by']??''}"))]),
+                    ListTile(title:ShopText("${event['action']} · ${_money(event['before']?['amount']??event['payment']?['amount']??0)}${event['after']==null?'':' → ${_money(event['after']['amount']??0)}'}"),
+                      subtitle:ShopText("${event['at']??event['deleted_at']??''} · ${event['by']??event['deleted_by']??''}"))]),
 
 
                 if(overview.unallocatedCredit>0) Padding(
                   padding:const EdgeInsets.only(top:10),
-                  child:Text('${_money(overview.unallocatedCredit)} in payments could not be assigned to a cycle. Review payment history.',
+                  child:ShopText('${_money(overview.unallocatedCredit)} in payments could not be assigned to a cycle. Review payment history.',
                     style:TextStyle(color:p.warning,fontWeight:FontWeight.w700))),
               const SizedBox(height:14),
               _designCard('Payment history',Icons.account_balance_wallet_outlined,[
                 if(payments.isNotEmpty)OutlinedButton.icon(icon:const Icon(Icons.receipt_long),
-                  label:const Text('Overall payment receipt'),onPressed:()=>showReceipt(context,ref,b,b['pending'])),
-                if (payments.isEmpty) const Text('No payments recorded')
+                  label:const ShopText('Overall payment receipt'),onPressed:()=>showReceipt(context,ref,b,b['pending'])),
+                if (payments.isEmpty) const ShopText('No payments recorded')
                 else ...payments.asMap().entries.toList().reversed.map((item) {
                   final payment=item.value;
                   return ListTile(contentPadding:EdgeInsets.zero,
                     onTap:()=>showReceipt(context,ref,b,b['pending'],index:item.key),
-                    title:Text(_money(payment['amount'] as num? ?? 0),
+                    title:ShopText(_money(payment['amount'] as num? ?? 0),
                       style:TextStyle(color:p.positive,fontWeight:FontWeight.w800)),
-                    subtitle:Text('${displayDate(payment['payment_date']??payment['date'])} · ${payment['method']??'Cash'}\nView receipt'),
+                    subtitle:ShopText('${displayDate(payment['payment_date']??payment['date'])} · ${payment['method']??'Cash'}\nView receipt'),
                     trailing:b['settlement']!=null?null:Row(mainAxisSize:MainAxisSize.min,children:[
                       IconButton(tooltip:'Edit payment',onPressed:()=>_editPayment(context,ref,payment,item.key),
                         icon:const Icon(Icons.edit_outlined)),
@@ -254,13 +255,13 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
               Expanded(flex:4,child:FilledButton(
                 style:FilledButton.styleFrom(padding:EdgeInsets.zero),
                 onPressed:()=>_recordPayment(context,ref,b,cycles,selectedCycle:pendingCycles.firstOrNull?.cycle),
-                child:const FittedBox(fit:BoxFit.scaleDown,child:Text('Receive payment')))),
+                child:const FittedBox(fit:BoxFit.scaleDown,child:ShopText('Receive payment')))),
               for(final back in [false,true])...[
                 const SizedBox(width:6),
                 Expanded(flex:3,child:OutlinedButton(
                   style:OutlinedButton.styleFrom(padding:EdgeInsets.zero),
                   onPressed:()=>_materialChange(context,ref,b,isReturn:back),
-                  child:FittedBox(fit:BoxFit.scaleDown,child:Text(back?'Return items':'Issue items'))))
+                  child:FittedBox(fit:BoxFit.scaleDown,child:ShopText(back?'Return items':'Issue items'))))
               ]
             ])),
         ])),
@@ -281,14 +282,14 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
         Container(padding:const EdgeInsets.all(6),decoration:BoxDecoration(color:sectionTint(title,context),borderRadius:BorderRadius.circular(12)),child:Row(children:[Container(padding:const EdgeInsets.all(9),
           decoration:BoxDecoration(color:p.subtle,borderRadius:BorderRadius.circular(12)),
           child:Icon(icon,color:p.accent)),const SizedBox(width:12),
-          Expanded(child:Text(title,style:Theme.of(context).textTheme.titleMedium))])),
+          Expanded(child:ShopText(title,style:Theme.of(context).textTheme.titleMedium))])),
         const SizedBox(height:14),...children,
       ])));
   }
   Widget _pair(String label,String value)=>Padding(padding:const EdgeInsets.symmetric(vertical:3),
-    child:Row(children:[SizedBox(width:76,child:Text(label,
+    child:Row(children:[SizedBox(width:76,child:ShopText(label,
       style:TextStyle(color:AppPalette.of(context).muted))),
-      Expanded(child:Text(value,style:const TextStyle(fontWeight:FontWeight.w700)))]));
+      Expanded(child:ShopText(value,style:const TextStyle(fontWeight:FontWeight.w700)))]));
 
   List<Widget> _rentRows(Map<String,dynamic> bill, Map cycle) {
     final woods=Map<String,Map<String,int>>.from((cycle['snapshot_wood'] as Map).map(
@@ -299,20 +300,20 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
       Container(padding:const EdgeInsets.symmetric(horizontal:10,vertical:9),
         decoration:BoxDecoration(color:AppPalette.of(context).subtle,
           borderRadius:BorderRadius.circular(9)),
-        child:const Row(children:[Expanded(flex:3,child:Text('MATERIAL')),
-          Expanded(child:Text('QTY')),Text('AMOUNT')])),
+        child:const Row(children:[Expanded(flex:3,child:ShopText('MATERIAL')),
+          Expanded(child:ShopText('QTY')),ShopText('AMOUNT')])),
       ...lines.map((line)=>Padding(padding:const EdgeInsets.symmetric(horizontal:10,vertical:9),
-        child:Row(children:[Expanded(flex:3,child:Text('${line['label']}',
+        child:Row(children:[Expanded(flex:3,child:ShopText('${line['label']}',
           style:const TextStyle(fontWeight:FontWeight.w600))),
-          Expanded(child:Text('${line['qty']}')),
-          Text(_money(line['amount'] as num))]))),
+          Expanded(child:ShopText('${line['qty']}')),
+          ShopText(_money(line['amount'] as num))]))),
       if (lines.isEmpty && !woods.values.any((sizes)=>sizes.values.any((count)=>count>0)))
-        const Padding(padding:EdgeInsets.all(12),child:Text('No materials in this cycle')),
+        const Padding(padding:EdgeInsets.all(12),child:ShopText('No materials in this cycle')),
       Divider(color:AppPalette.of(context).border),
       _totalLine('Materials total',rent.materialTotal),
       if (woods.values.any((sizes)=>sizes.values.any((count)=>count>0))) ...[
         const SizedBox(height:16),
-        Text('WOOD MATERIALS',style:TextStyle(fontSize:12,fontWeight:FontWeight.w800,
+        ShopText('WOOD MATERIALS',style:TextStyle(fontSize:12,fontWeight:FontWeight.w800,
           color:AppPalette.of(context).muted)),
         const SizedBox(height:8),
         _woodTable(woods,rent),
@@ -339,7 +340,7 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
     final count=columns.map((column)=>column.entries.length).fold<int>(0,(a,b)=>a>b?a:b);
     Widget cell(String value,{bool bold=false,Color? color})=>Padding(
       padding:const EdgeInsets.symmetric(horizontal:2,vertical:7),
-      child:FittedBox(fit:BoxFit.scaleDown,child:Text(value,textAlign:TextAlign.center,
+      child:FittedBox(fit:BoxFit.scaleDown,child:ShopText(value,textAlign:TextAlign.center,
         style:TextStyle(fontSize:11,fontWeight:bold?FontWeight.w800:FontWeight.w500,
           color:color??p.ink))));
     Widget row(List<Widget> cells,{Color? background})=>Container(
@@ -359,51 +360,51 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
       ])));
   }
   Widget _totalLine(String label,num amount,{bool bold=false})=>Row(children:[
-    Expanded(child:Text(label,style:TextStyle(fontWeight:bold?FontWeight.w800:FontWeight.w600))),
-    Text(_money(amount),style:TextStyle(fontWeight:FontWeight.w900,
+    Expanded(child:ShopText(label,style:TextStyle(fontWeight:bold?FontWeight.w800:FontWeight.w600))),
+    ShopText(_money(amount),style:TextStyle(fontWeight:FontWeight.w900,
       color:bold?AppPalette.of(context).accent:AppPalette.of(context).ink)),
   ]);
   void _invoice(BuildContext context,Map<String,dynamic> b,[int? cycle])=>Navigator.push(context,MaterialPageRoute(builder:(_)=>InvoiceScreen(bill:b,initialCycle:cycle)));
-  Widget _summary(String label,Object? amount)=>Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(label,style:const TextStyle(color:Colors.white70)),FittedBox(child:Text(_money(amount is num ? amount : 0),style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w900,fontSize:24)))]));
-  Widget _tabs(List<String> labels,int selected,ValueChanged<int> change)=>Container(padding:const EdgeInsets.all(4),decoration:BoxDecoration(color:AppPalette.of(context).subtle,borderRadius:BorderRadius.circular(14)),child:Row(children:List.generate(labels.length,(i)=>Expanded(child:TextButton(style:TextButton.styleFrom(backgroundColor:i==selected?navy:Colors.transparent,foregroundColor:i==selected?Colors.white:AppPalette.of(context).ink,padding:const EdgeInsets.symmetric(vertical:12,horizontal:3)),onPressed:()=>change(i),child:Text(labels[i],textAlign:TextAlign.center,style:const TextStyle(fontSize:12,fontWeight:FontWeight.w800)))))));
-  Widget _panel(String title,IconData icon,List<Widget> children)=>Card(margin:EdgeInsets.zero,child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[Row(children:[Icon(icon,color:AppPalette.of(context).accent),const SizedBox(width:8),Expanded(child:Text(title,style:TextStyle(fontWeight:FontWeight.w900,fontSize:18,color:AppPalette.of(context).ink)))]),const SizedBox(height:14),...children])));
+  Widget _summary(String label,Object? amount)=>Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[ShopText(label,style:const TextStyle(color:Colors.white70)),FittedBox(child:ShopText(_money(amount is num ? amount : 0),style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w900,fontSize:24)))]));
+  Widget _tabs(List<String> labels,int selected,ValueChanged<int> change)=>Container(padding:const EdgeInsets.all(4),decoration:BoxDecoration(color:AppPalette.of(context).subtle,borderRadius:BorderRadius.circular(14)),child:Row(children:List.generate(labels.length,(i)=>Expanded(child:TextButton(style:TextButton.styleFrom(backgroundColor:i==selected?navy:Colors.transparent,foregroundColor:i==selected?Colors.white:AppPalette.of(context).ink,padding:const EdgeInsets.symmetric(vertical:12,horizontal:3)),onPressed:()=>change(i),child:ShopText(labels[i],textAlign:TextAlign.center,style:const TextStyle(fontSize:12,fontWeight:FontWeight.w800)))))));
+  Widget _panel(String title,IconData icon,List<Widget> children)=>Card(margin:EdgeInsets.zero,child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[Row(children:[Icon(icon,color:AppPalette.of(context).accent),const SizedBox(width:8),Expanded(child:ShopText(title,style:TextStyle(fontWeight:FontWeight.w900,fontSize:18,color:AppPalette.of(context).ink)))]),const SizedBox(height:14),...children])));
   Widget _cycle(CyclePaymentView view,Map<String,dynamic> bill,List<Map> cycles) {
     final c=view.cycle,p=AppPalette.of(context);
     final statusColor=view.pending<=0?p.positive:view.paid>0?p.warning:p.danger;
     return Container(padding:const EdgeInsets.symmetric(vertical:12),
       decoration:BoxDecoration(border:Border(bottom:BorderSide(color:p.border))),
       child:ExpansionTile(key:PageStorageKey("$billNo-cycle-${c['index']}-${c['start_date']}"),tilePadding:EdgeInsets.zero,initiallyExpanded:view.pending>0,title:Wrap(spacing:8,runSpacing:5,crossAxisAlignment:WrapCrossAlignment.center,children:[
-          Text('Cycle #${view.index}',style:const TextStyle(fontWeight:FontWeight.w900)),
+          ShopText('Cycle #${view.index}',style:const TextStyle(fontWeight:FontWeight.w900)),
           Container(padding:const EdgeInsets.symmetric(horizontal:9,vertical:4),
             decoration:BoxDecoration(color:p.subtle,borderRadius:BorderRadius.circular(20)),
-            child:Text(view.status,style:TextStyle(color:statusColor,
+            child:ShopText(view.status,style:TextStyle(color:statusColor,
               fontWeight:FontWeight.w800,fontSize:12))),
          ]),children:[
         const SizedBox(height:5),
-        Text('${displayDate(c['start_date'])} – ${displayDate(c['end_date'])}',
+        ShopText('${displayDate(c['start_date'])} – ${displayDate(c['end_date'])}',
           style:Theme.of(context).textTheme.bodySmall),
         const SizedBox(height:8),
         Wrap(spacing:18,runSpacing:6,children:[
-          Text('Charge ${_money(view.charge)}'),Text('Paid ${_money(view.paid)}'),
-          Text('Pending ${_money(view.pending)}',style:TextStyle(
+          ShopText('Charge ${_money(view.charge)}'),ShopText('Paid ${_money(view.paid)}'),
+          ShopText('Pending ${_money(view.pending)}',style:TextStyle(
             fontWeight:FontWeight.w800,color:statusColor)),
         ]),
         Wrap(spacing:8,children:[
           if(view.pending>0) TextButton.icon(
             onPressed:()=>_recordPayment(context,ref,bill,cycles,selectedCycle:c),
             icon:const Icon(Icons.payments_outlined,size:17),
-            label:const Text('Record payment')),
+            label:const ShopText('Record payment')),
           TextButton.icon(onPressed:()=>_invoice(context,bill,view.index),
             icon:const Icon(Icons.receipt_long_outlined,size:17),
-            label:const Text('View / share invoice')),
+            label:const ShopText('View / share invoice')),
         ]),
       ]));
   }
   Widget _personCard(BuildContext c,Map<String,dynamic>b){
     final name='${b['name']??'Customer'}'.trim();final closed=b['status']=='closed';
-    return Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Row(crossAxisAlignment:CrossAxisAlignment.start,children:[CircleAvatar(radius:24,backgroundColor:const Color(0xffcfe6f7),child:Text(name.isEmpty?'S':name[0].toUpperCase(),style:const TextStyle(color:navy,fontWeight:FontWeight.w900,fontSize:24))),const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(name,style:TextStyle(fontWeight:FontWeight.w900,fontSize:22,color:AppPalette.of(context).ink)),Text('${b['mobile']??'—'}',style:const TextStyle(fontWeight:FontWeight.w700)),Text('${b['place']??'—'}')])),const SizedBox(width:6),Container(padding:const EdgeInsets.symmetric(horizontal:10,vertical:7),decoration:BoxDecoration(color:closed?const Color(0xffe4eaf0):const Color(0xffbef2c4),borderRadius:BorderRadius.circular(12)),child:Text(closed?'CLOSED':'OPEN',style:TextStyle(color:closed?navy:const Color(0xff115c24),fontWeight:FontWeight.w900,fontSize:12)))]),const SizedBox(height:10),Text('Started ${displayDate(b['start_date'])} · ${b['cycle_days']??30}-day cycle',style:TextStyle(color:AppPalette.of(context).muted,fontSize:12))])));
+    return Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Row(crossAxisAlignment:CrossAxisAlignment.start,children:[CircleAvatar(radius:24,backgroundColor:const Color(0xffcfe6f7),child:ShopText(name.isEmpty?'S':name[0].toUpperCase(),style:const TextStyle(color:navy,fontWeight:FontWeight.w900,fontSize:24))),const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[ShopText(name,style:TextStyle(fontWeight:FontWeight.w900,fontSize:22,color:AppPalette.of(context).ink)),ShopText('${b['mobile']??'—'}',style:const TextStyle(fontWeight:FontWeight.w700)),ShopText('${b['place']??'—'}')])),const SizedBox(width:6),Container(padding:const EdgeInsets.symmetric(horizontal:10,vertical:7),decoration:BoxDecoration(color:closed?const Color(0xffe4eaf0):const Color(0xffbef2c4),borderRadius:BorderRadius.circular(12)),child:ShopText(closed?'CLOSED':'OPEN',style:TextStyle(color:closed?navy:const Color(0xff115c24),fontWeight:FontWeight.w900,fontSize:12)))]),const SizedBox(height:10),ShopText('Started ${displayDate(b['start_date'])} · ${b['cycle_days']??30}-day cycle',style:TextStyle(color:AppPalette.of(context).muted,fontSize:12))])));
   }
-  Widget _quantityRow(String label,Object value)=>Padding(padding:const EdgeInsets.symmetric(vertical:7),child:Row(children:[Expanded(child:Text(label)),Text('$value',style:const TextStyle(fontWeight:FontWeight.w700))]));
+  Widget _quantityRow(String label,Object value)=>Padding(padding:const EdgeInsets.symmetric(vertical:7),child:Row(children:[Expanded(child:ShopText(label)),ShopText('$value',style:const TextStyle(fontWeight:FontWeight.w700))]));
   Future<void> _shareMovement(Map bill,bool returned,Object? date,List<String> items)async{
     final text=['S.A Traders',returned?'RETURN CHALLAN':'ISSUE CHALLAN',
       "Bill #${bill['bill_no']} · ${displayDate(date)}","${bill['name']} · ${bill['place']??''}",
@@ -419,19 +420,19 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
     for(final spec in materialCatalog){final quantity=(items[spec.key] as num?)?.toInt()??0;if(quantity>0)parts.add('${spec.label}: $quantity');}
     for(final spec in woodCatalog){final raw=wood[spec.key];if(raw is Map&&raw.isNotEmpty){final normalized=raw.map<String,int>((key,value)=>MapEntry('$key',(value as num).toInt()));parts.add('${spec.label}: ${woodToText(normalized)}');}}
     final change=materialEventRentChange(bill,isReturn:isReturn,originalIndex:originalIndex);
-    return Card(margin:const EdgeInsets.only(bottom:9),child:Padding(padding:const EdgeInsets.all(15),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Row(children:[Expanded(child:Text('${isReturn?'Returned':'Added'} · ${displayDate(entry['date'])} · From cycle #${entry['effective_from_cycle']??'—'}${entry['return_group_id']!=null?' · Linked return':''}',style:const TextStyle(fontWeight:FontWeight.w800))),IconButton(tooltip:isReturn?'Edit return':'Edit addition',
+    return Card(margin:const EdgeInsets.only(bottom:9),child:Padding(padding:const EdgeInsets.all(15),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Row(children:[Expanded(child:ShopText('${isReturn?'Returned':'Added'} · ${displayDate(entry['date'])} · From cycle #${entry['effective_from_cycle']??'—'}${entry['return_group_id']!=null?' · Linked return':''}',style:const TextStyle(fontWeight:FontWeight.w800))),IconButton(tooltip:isReturn?'Edit return':'Edit addition',
       onPressed:bill['settlement']!=null?null:()=>_editHistory(context,ref,entry,originalIndex,isReturn),
       icon:const Icon(Icons.edit_outlined)),
       IconButton(tooltip:isReturn?'Delete return':'Delete addition',
       onPressed:bill['settlement']!=null?null:()=>_deleteHistory(context,ref,entry,originalIndex,isReturn),
-      icon:Icon(Icons.delete_outline,color:AppPalette.of(context).danger))]),Text(parts.isEmpty?'No material quantities':parts.join('  •  ')),
+      icon:Icon(Icons.delete_outline,color:AppPalette.of(context).danger))]),ShopText(parts.isEmpty?'No material quantities':parts.join('  •  ')),
       TextButton.icon(onPressed:()=>_shareMovement(bill,isReturn,entry['date'],parts),
-        icon:const Icon(Icons.share_outlined),label:Text(isReturn?'Share return slip':'Share issue slip')),
+        icon:const Icon(Icons.share_outlined),label:ShopText(isReturn?'Share return slip':'Share issue slip')),
       if(change!=null && change!=0) Padding(padding:const EdgeInsets.only(top:6),
-        child:Text('Cycle rent change from #${entry['effective_from_cycle']}: ${change>0?'+':'−'}${_money(change.abs())} per cycle',
+        child:ShopText('Cycle rent change from #${entry['effective_from_cycle']}: ${change>0?'+':'−'}${_money(change.abs())} per cycle',
           style:TextStyle(color:change<0?AppPalette.of(context).positive:
             AppPalette.of(context).warning,fontWeight:FontWeight.w700))),
-      if('${entry['note']??''}'.isNotEmpty)Padding(padding:const EdgeInsets.only(top:6),child:Text('Note: ${entry['note']}')),Text('Recorded by ${entry['created_by']??'—'}',style:Theme.of(context).textTheme.bodySmall?.copyWith(color:AppPalette.of(context).muted))])));
+      if('${entry['note']??''}'.isNotEmpty)Padding(padding:const EdgeInsets.only(top:6),child:ShopText('Note: ${entry['note']}')),ShopText('Recorded by ${entry['created_by']??'—'}',style:Theme.of(context).textTheme.bodySmall?.copyWith(color:AppPalette.of(context).muted))])));
   }
   Future<void> _recordPayment(BuildContext context, WidgetRef ref, Map bill, List<Map> cycles,
       {Map? selectedCycle}) async {
@@ -580,12 +581,12 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
           final maxCycle = start == null ? 1 : cycleIndex(start, days, parseBillingDate(draft.date)!) + 1;
           preview.add(Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Column(
             crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Bill #$id', style: const TextStyle(fontWeight: FontWeight.w800)),
+              ShopText('Bill #$id', style: const TextStyle(fontWeight: FontWeight.w800)),
               if (allocation != null) DropdownButtonFormField<int>(
                 value: allocation.effectiveCycle, isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Charge stops from cycle'),
+                decoration: const InputDecoration(label:ShopText('Charge stops from cycle')),
                 items: [for (var i = 1; i <= maxCycle; i++) DropdownMenuItem(
-                  value: i, child: Text('Cycle #$i · ${displayDate(start!.add(Duration(days: (i - 1) * days)))}'))],
+                  value: i, child: ShopText('Cycle #$i · ${displayDate(start!.add(Duration(days: (i - 1) * days)))}'))],
                 onChanged: (value) {
                   if (value == null) return;
                   final proposed = {...chosen, id: value};
@@ -603,28 +604,28 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
                   }
                 }),
               const SizedBox(height:10),
-              Text(parts.isEmpty ? 'Return removed from this bill' : parts.join(' · ')),
-              Text('Still out after return',style:Theme.of(dialog).textTheme.labelLarge),
-              if(!hasOutstandingStock(after))const Text('All items returned'),
+              ShopText(parts.isEmpty ? 'Return removed from this bill' : parts.join(' · ')),
+              ShopText('Still out after return',style:Theme.of(dialog).textTheme.labelLarge),
+              if(!hasOutstandingStock(after))const ShopText('All items returned'),
               for(final spec in materialCatalog)if(after['balance_qty'][spec.key]>0)
-                Text("${spec.label} · ${after['balance_qty'][spec.key]}"),
+                ShopText("${spec.label} · ${after['balance_qty'][spec.key]}"),
               for(final spec in woodCatalog)if((after['balance_wood'][spec.key] as Map).isNotEmpty)
-                Text("${spec.label} · ${woodToText(after['balance_wood'][spec.key])}"),
-              if(after['total_paid']>after['total_due'])Text("Review excess payment of ${_money(after['total_paid']-after['total_due'])}",style:TextStyle(color:AppPalette.of(dialog).danger)),
-              Text('Due ${_money(before['pending'] as num)} → ${_money(after['pending'] as num)}',
+                ShopText("${spec.label} · ${woodToText(after['balance_wood'][spec.key])}"),
+              if(after['total_paid']>after['total_due'])ShopText("Review excess payment of ${_money(after['total_paid']-after['total_due'])}",style:TextStyle(color:AppPalette.of(dialog).danger)),
+              ShopText('Due ${_money(before['pending'] as num)} → ${_money(after['pending'] as num)}',
                 style: TextStyle(color: AppPalette.of(context).accent)),
             ])));
         }
-        return AlertDialog(title: const Text('Review material return'),
+        return AlertDialog(title: const ShopText('Review material return'),
           content: SizedBox(width: 430, child: SingleChildScrollView(child: Column(
             mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start,
-            children: [Text('Return date ${draft.date}. Choose the cycle for each bill:'),
+            children: [ShopText('Return date ${draft.date}. Choose the cycle for each bill:'),
               const SizedBox(height: 10), ...preview,
-              if (error != null) Text(error!, style: TextStyle(color: AppPalette.of(dialog).danger))]))),
+              if (error != null) ShopText(error!, style: TextStyle(color: AppPalette.of(dialog).danger))]))),
           actions: [TextButton(onPressed: () => Navigator.pop(dialog),
-            child: const Text('Back')), FilledButton(onPressed: error == null ? () =>
+            child: const ShopText('Back')), FilledButton(onPressed: error == null ? () =>
               Navigator.pop(dialog, split) : null,
-            child: const Text('Confirm return'))]);
+            child: const ShopText('Confirm return'))]);
       }));
   }
 
@@ -716,20 +717,20 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
         bool busy = false;
         String? error;
         return StatefulBuilder(builder: (dialog, update) => AlertDialog(
-          title: Text(title),
+          title: ShopText(title),
           content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('This removes one entry and recalculates the bill. Enter your Firebase account password to confirm.'),
+              const ShopText('This removes one entry and recalculates the bill. Enter your Firebase account password to confirm.'),
               const SizedBox(height: 12),
               TextField(controller: password, obscureText: true, autofocus: true,
-                decoration: const InputDecoration(labelText: 'Account password'),
+                decoration: const InputDecoration(label:ShopText('Account password')),
                 onSubmitted: (_) {}),
               if (error != null) Padding(padding: const EdgeInsets.only(top: 10),
-                child: Text(error!, style: TextStyle(color: AppPalette.of(dialog).danger))),
+                child: ShopText(error!, style: TextStyle(color: AppPalette.of(dialog).danger))),
             ]),
           actions: [
             TextButton(onPressed: busy ? null : () => Navigator.pop(dialog, false),
-              child: const Text('Cancel')),
+              child: const ShopText('Cancel')),
             FilledButton(onPressed: busy ? null : () async {
               if (password.text.isEmpty) {
                 update(() => error = 'Enter your password.');
@@ -745,7 +746,7 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
                   error = 'Password verification failed. Check your account password.';
                 });
               }
-            }, child: const Text('Verify & delete')),
+            }, child: const ShopText('Verify & delete')),
           ]));
       }) ?? false;
     } finally {
@@ -925,15 +926,15 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
       return await showDialog<bool>(context:context,builder:(dialog) {
         var busy=false;String? error;
         return StatefulBuilder(builder:(dialog,update)=>AlertDialog(
-          title:Text(title),content:Column(mainAxisSize:MainAxisSize.min,
+          title:ShopText(title),content:Column(mainAxisSize:MainAxisSize.min,
             crossAxisAlignment:CrossAxisAlignment.start,children:[
-              Text(detail),const SizedBox(height:14),
+              ShopText(detail),const SizedBox(height:14),
               TextField(controller:password,obscureText:true,autofocus:true,
-                decoration:const InputDecoration(labelText:'Firebase account password')),
+                decoration:const InputDecoration(label:ShopText('Firebase account password'))),
               if(error!=null) Padding(padding:const EdgeInsets.only(top:10),
-                child:Text(error!,style:TextStyle(color:AppPalette.of(dialog).danger))),
+                child:ShopText(error!,style:TextStyle(color:AppPalette.of(dialog).danger))),
             ]),actions:[TextButton(onPressed:busy?null:()=>Navigator.pop(dialog,false),
-              child:const Text('Cancel')),
+              child:const ShopText('Cancel')),
               FilledButton(onPressed:busy?null:() async {
                 if(password.text.isEmpty) {update(()=>error='Enter your password.');return;}
                 update(() {busy=true;error=null;});
@@ -943,7 +944,7 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
                 } catch(_) {if(dialog.mounted) update(() {
                   busy=false;error='Password verification failed.';
                 });}
-              },child:Text(title))]));
+              },child:ShopText(title))]));
       }) ?? false;
     } finally {password.dispose();}
   }
@@ -960,20 +961,20 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
       final stock=hasOutstandingStock(current);
       final ready=!stock&&due==0&&current['total_paid']==current['total_due'];
       final confirmed=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(
-        title:const Text('Final settlement'),
+        title:const ShopText('Final settlement'),
         content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
           _pair('Rent & fees',_money(current['total_due'])),
           _pair('Paid',_money(current['total_paid'])),
           _pair('Due',_money(due)),
           _pair('Deposit',_money(deposit)),
           const Divider(),
-          if(stock)const Text('Return outstanding materials before closing.'),
-          if(due>0)const Text('Record the remaining payment first.'),
-          if(current['total_paid']>current['total_due'])const Text('Review excess payments before closing.'),
-          if(ready)Text(deposit>0?'Confirm only after refunding ${_money(deposit)} to the customer. This records the refund without transferring funds.':'All materials returned and charges paid.'),
+          if(stock)const ShopText('Return outstanding materials before closing.'),
+          if(due>0)const ShopText('Record the remaining payment first.'),
+          if(current['total_paid']>current['total_due'])const ShopText('Review excess payments before closing.'),
+          if(ready)ShopText(deposit>0?'Confirm only after refunding ${_money(deposit)} to the customer. This records the refund without transferring funds.':'All materials returned and charges paid.'),
         ])),
-        actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('Back')),
-          if(ready)FilledButton(onPressed:()=>Navigator.pop(c,true),child:Text(deposit>0?'Refund completed':'Continue'))]));
+        actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const ShopText('Back')),
+          if(ready)FilledButton(onPressed:()=>Navigator.pop(c,true),child:ShopText(deposit>0?'Refund completed':'Continue'))]));
       if(confirmed!=true||!context.mounted)return;
       if(!await _verifyBillAction(context,'Close bill','Stop rental cycles for #$billNo?'))return;
       final now=DateTime.now().toUtc();
@@ -995,9 +996,9 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
   }
   Future<bool> _confirm(BuildContext context,String text) async =>
     await showDialog<bool>(context:context,builder:(dialog)=>AlertDialog(
-      content:Text(text),actions:[
-        TextButton(onPressed:()=>Navigator.pop(dialog,false),child:const Text('Cancel')),
-        FilledButton(onPressed:()=>Navigator.pop(dialog,true),child:const Text('Confirm')),
+      content:ShopText(text),actions:[
+        TextButton(onPressed:()=>Navigator.pop(dialog,false),child:const ShopText('Cancel')),
+        FilledButton(onPressed:()=>Navigator.pop(dialog,true),child:const ShopText('Confirm')),
       ])) ?? false;
-  void _toast(BuildContext context,String text)=>ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(text)));
+  void _toast(BuildContext context,String text)=>ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:ShopText(text)));
 }

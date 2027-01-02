@@ -1,3 +1,4 @@
+import '../../../core/shop_language.dart';
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
@@ -86,7 +87,7 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
       controller: c[key], readOnly: readOnly,
       keyboardType: number ? TextInputType.numberWithOptions(decimal: decimal)
         : key == 'mobile' ? TextInputType.phone : TextInputType.text,
-      decoration: InputDecoration(labelText: label, hintText: hint,
+      decoration: InputDecoration(label:ShopText(label), hintText: hint,
         prefixIcon: icon == null ? null : Icon(icon, color: p.accent, size: 20),
         filled: true, fillColor: dark ? const Color(0xAA272349)
           : const Color(0xD8FAF9FF),
@@ -117,8 +118,8 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
             borderRadius: BorderRadius.circular(13)),
           child: Icon(icon, color: p.accent)), const SizedBox(width: 12),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: Theme.of(context).textTheme.titleLarge),
-            Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
+            ShopText(title, style: Theme.of(context).textTheme.titleLarge),
+            ShopText(subtitle, style: Theme.of(context).textTheme.bodySmall),
           ]))]),
         const SizedBox(height: 18), ...children,
       ]));
@@ -145,20 +146,20 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
   Future<void> _editRate(MaterialSpec spec) async {
     var draft = c[spec.rateField]!.text;
     final value = await showDialog<String>(context: context,builder: (dialog) =>
-      AlertDialog(title: Text('${spec.label} rate'),
+      AlertDialog(title: ShopText('${spec.label} rate'),
         content: TextFormField(initialValue: draft, onChanged: (v) => draft = v, autofocus: true,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           decoration: InputDecoration(labelText: spec.key.startsWith('wood') || spec.key == 'runner'
             ? 'Rate per foot (₹)' : 'Rate per cycle (₹)')),
         actions: [TextButton(onPressed: () => Navigator.pop(dialog),
-          child: const Text('Cancel')),
+          child: const ShopText('Cancel')),
           FilledButton(onPressed: () => Navigator.pop(dialog,draft.trim()),
-            child: const Text('Save rate'))]));
+            child: const ShopText('Save rate'))]));
     if (!mounted || value == null) return;
     final parsed = double.tryParse(value);
     if (parsed == null || !parsed.isFinite || parsed < 0) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('Enter a valid non-negative rate.')));
+        content: ShopText('Enter a valid non-negative rate.')));
       return;
     }
     c[spec.rateField]!.text = value;
@@ -201,11 +202,11 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
   Widget _materialRow(MaterialSpec spec) {
     final p = AppPalette.of(context);
     final rate = AnimatedBuilder(animation: c[spec.rateField]!,
-      builder: (context, _) => Text('₹${c[spec.rateField]!.text} per cycle',
+      builder: (context, _) => ShopText('₹${c[spec.rateField]!.text} per cycle',
         maxLines: 1, overflow: TextOverflow.ellipsis,
         style: Theme.of(context).textTheme.bodySmall?.copyWith(color: p.muted)));
     final details = Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
-      Text(spec.label,maxLines:1,overflow:TextOverflow.ellipsis,
+      ShopText(spec.label,maxLines:1,overflow:TextOverflow.ellipsis,
         style: Theme.of(context).textTheme.titleMedium),
       InkWell(onTap: () => _editRate(spec),
         key: ValueKey('edit-rate-${spec.key}'),
@@ -240,15 +241,15 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
       child: Theme(data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
         child: ExpansionTile(initiallyExpanded: initiallyExpanded,
           leading: Icon(icon,color: p.accent),
-          title: Text(title,style: Theme.of(context).textTheme.titleMedium),
-          subtitle: Text(subtitle,style: Theme.of(context).textTheme.bodySmall),
+          title: ShopText(title,style: Theme.of(context).textTheme.titleMedium),
+          subtitle: ShopText(subtitle,style: Theme.of(context).textTheme.bodySmall),
           childrenPadding: const EdgeInsets.fromLTRB(18,4,18,16),
           children: children)));
   }
 
   Widget _cycleChoices() => Wrap(spacing: 8,runSpacing: 8,
     children: [15,20,30,if (![15,20,30].contains(days)) days]
-      .map((value) => ChoiceChip(label: Text('$value days'),
+      .map((value) => ChoiceChip(label: ShopText('$value days'),
         selected: days == value,
         onSelected: hasHistory ? null : (_) => setState(() => days = value)))
       .toList());
@@ -257,10 +258,10 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
     final p = AppPalette.of(context);
     return GlassCard(padding: const EdgeInsets.symmetric(horizontal: 17,vertical: 13),
       child: Row(children: [
-        Expanded(child: Text('Estimated first cycle',
+        Expanded(child: ShopText('Estimated first cycle',
           style: Theme.of(context).textTheme.titleMedium)),
         AnimatedBuilder(animation: estimateChanges,
-          builder: (context, _) => Text(moneyLabel(estimatedFirstCycle),
+          builder: (context, _) => ShopText(moneyLabel(estimatedFirstCycle),
             style: Theme.of(context).textTheme.titleLarge?.copyWith(color: p.accent))),
       ]));
   }
@@ -268,7 +269,7 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
   Future<void> _reviewAndSave() async {
     if (!form.currentState!.validate()) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('Check the highlighted bill details before continuing.')));
+        content: ShopText('Check the highlighted bill details before continuing.')));
       return;
     }
     final warnings=<String>[];
@@ -294,19 +295,19 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
           MediaQuery.viewInsetsOf(sheet).bottom + 24),
         child: SingleChildScrollView(child:Column(mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,children: [
-            Text(editing ? 'Review changes' : 'Review rental bill',
+            ShopText(editing ? 'Review changes' : 'Review rental bill',
               style: Theme.of(sheet).textTheme.headlineMedium),
             const SizedBox(height: 17),
-            Text('Bill #${c['bill_no']!.text.trim()}  ·  ${c['name']!.text.trim()}',
+            ShopText('Bill #${c['bill_no']!.text.trim()}  ·  ${c['name']!.text.trim()}',
               style: Theme.of(sheet).textTheme.titleMedium),
             const SizedBox(height: 7),
-            Text('Starts ${displayDate(start)}  ·  $days-day cycle'),
+            ShopText('Starts ${displayDate(start)}  ·  $days-day cycle'),
             const SizedBox(height: 7),
-            Text('Estimated first cycle: ${moneyLabel(total)}',
+            ShopText('Estimated first cycle: ${moneyLabel(total)}',
               style: Theme.of(sheet).textTheme.titleLarge),
             const SizedBox(height: 13),
-            if(warnings.isNotEmpty)Text(warnings.join('\n'),style:TextStyle(color:AppPalette.of(sheet).danger)),
-            Text('Payments, returns and additions stay attached to the bill when editing.',
+            if(warnings.isNotEmpty)ShopText(warnings.join('\n'),style:TextStyle(color:AppPalette.of(sheet).danger)),
+            ShopText('Payments, returns and additions stay attached to the bill when editing.',
               style: Theme.of(sheet).textTheme.bodySmall),
             const SizedBox(height: 20),
             GlassPillButton(label: editing ? 'Save changes' : 'Create bill',
@@ -331,9 +332,9 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
         if(text==null){notify('No draft saved on this device');return;}
         final data=jsonDecode(text) as Map;
         final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
-          title:const Text('Load saved draft?'),content:const Text('This replaces the current form.'),
-          actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancel')),
-            FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Load'))]));
+          title:const ShopText('Load saved draft?'),content:const ShopText('This replaces the current form.'),
+          actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const ShopText('Cancel')),
+            FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const ShopText('Load'))]));
         if(!mounted||ok!=true)return;
         setState((){
           for(final e in c.entries){e.value.text=data['fields'][e.key]??e.value.text;}
@@ -346,7 +347,7 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
       }
     }catch(e){if(mounted)notify('Draft unavailable: $e');}
   }
-  void notify(String text)=>ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(text)));
+  void notify(String text)=>ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:ShopText(text)));
 
   double amount(String key){
     final n=double.tryParse(c[key]!.text);
@@ -360,8 +361,8 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
     return calculateRent(billQuantities(values),parseBillWood(values),values);
   }
   Widget line(String title,String value)=>Padding(padding:const EdgeInsets.symmetric(vertical:6),
-    child:Row(children:[Expanded(child:Text(title)),const SizedBox(width:8),
-      Flexible(child:Text(value,textAlign:TextAlign.right,style:const TextStyle(fontWeight:FontWeight.w800)))]));
+    child:Row(children:[Expanded(child:ShopText(title)),const SizedBox(width:8),
+      Flexible(child:ShopText(value,textAlign:TextAlign.right,style:const TextStyle(fontWeight:FontWeight.w800)))]));
   Widget timber(MaterialSpec spec){
     final open=expanded.contains(spec.key);
     final p=AppPalette.of(context);
@@ -369,14 +370,14 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
       padding:const EdgeInsets.all(12),child:Column(children:[
         ListTile(contentPadding:EdgeInsets.zero,
           leading:CustomPaint(size:const Size(44,40),painter:_Timber(spec.key=='runner')),
-          title:Text(spec.label),subtitle:AnimatedBuilder(animation:c[spec.rateField]!,builder:(_,__)=>Text('₹${amount(spec.rateField)}/ft')),
+          title:ShopText(spec.label),subtitle:AnimatedBuilder(animation:c[spec.rateField]!,builder:(_,__)=>ShopText('₹${amount(spec.rateField)}/ft')),
           trailing:Icon(open?Icons.expand_less:Icons.add_circle_outline,color:p.accent),
           onTap:()=>setState((){if(open){expanded.remove(spec.key);}else{expanded.add(spec.key);}})),
         if(open)...[
           Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Expanded(flex:3,child:TextFormField(key:ValueKey(spec.key),controller:c[spec.key],
               autocorrect:false,enableSuggestions:false,
-              decoration:const InputDecoration(labelText:'Feet × pieces',hintText:'6*7+7*5'))),
+              decoration:const InputDecoration(label:ShopText('Feet × pieces'),hintText:'6*7+7*5'))),
             const SizedBox(width:8),
             Expanded(flex:2,child:_field(spec.rateField,'₹ / ft',number:true,decimal:true)),
           ]),
@@ -385,7 +386,7 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
             final row=rent.woodLines.firstWhere((r)=>r['key']==spec.key);
             return line("${row['pieces']} pcs · ${row['total_feet']} ft",moneyLabel(row['amount']));
           })
-        ]else if(parseWoodSizes(c[spec.key]!.text).isNotEmpty)Text(c[spec.key]!.text),
+        ]else if(parseWoodSizes(c[spec.key]!.text).isNotEmpty)ShopText(c[spec.key]!.text),
       ])));
   }
   Widget trip(String key, String label) {
@@ -407,13 +408,13 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
                 color: color, size: 20)),
             const SizedBox(width: 10),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(label, style: Theme.of(context).textTheme.titleMedium),
-              Text(outbound ? 'Shop to site' : 'Site to shop',
+              ShopText(label, style: Theme.of(context).textTheme.titleMedium),
+              ShopText(outbound ? 'Shop to site' : 'Site to shop',
                 style: Theme.of(context).textTheme.bodySmall),
             ])),
             Flexible(child: AnimatedBuilder(animation: estimateChanges,
               builder: (_, __) => FittedBox(fit: BoxFit.scaleDown,
-                child: Text(moneyLabel(amount(qty) * amount(rate)),
+                child: ShopText(moneyLabel(amount(qty) * amount(rate)),
                   key: ValueKey('subtotal-$key'),
                   style: TextStyle(color: color, fontSize: 18, fontWeight: FontWeight.w700))))),
           ]),
@@ -422,14 +423,14 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
             if (size.maxWidth < 244 || MediaQuery.textScalerOf(context).scale(14) > 18) {
               return Column(children: [
                 Row(mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [const Flexible(child: Text('Trips')), counter]),
+                  children: [const Flexible(child: ShopText('Trips')), counter]),
                 const SizedBox(height: 14),
                 price,
               ]);
             }
             return Row(children: [
               Column(children: [counter, const SizedBox(height: 3),
-                Text('Trips', style: Theme.of(context).textTheme.bodySmall)]),
+                ShopText('Trips', style: Theme.of(context).textTheme.bodySmall)]),
               const SizedBox(width: 12),
               Expanded(child: price),
             ]);
@@ -464,10 +465,10 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
           child:FractionallySizedBox(heightFactor:.8,child:Column(children:[
             Padding(padding:const EdgeInsets.all(16),child:TextField(decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'Name, mobile or site'),
               onChanged:(v)=>update(()=>query=v.trim().toLowerCase()))),
-            if(matches.isEmpty)const Text('No customers available'),
+            if(matches.isEmpty)const ShopText('No customers available'),
             Expanded(child:ListView.builder(itemCount:matches.length,itemBuilder:(_,i){
               final b=matches[i].value;
-              return ListTile(title:Text("${b['name']??''}"),subtitle:Text("${b['mobile']??''} · ${b['place']??''}"),onTap:()=>Navigator.pop(sheet,b));
+              return ListTile(title:ShopText("${b['name']??''}"),subtitle:ShopText("${b['mobile']??''} · ${b['place']??''}"),onTap:()=>Navigator.pop(sheet,b));
             }))
           ])));
       }));
@@ -501,15 +502,16 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
 
   @override Widget build(BuildContext context){
     final p=AppPalette.of(context);
+    LanguageUpdates.watch(context);
     const steps=['Customer','Materials','Charges','Review'];
     return PopScope(canPop:step==0&&!saving,onPopInvokedWithResult:(didPop,result){
       if(!didPop&&step>0&&!saving)go(step-1);
     },child:GlassBackdrop(child:Scaffold(backgroundColor:Colors.transparent,
       appBar:AppBar(backgroundColor:Colors.transparent,
         leading:BackButton(onPressed:saving?null:(){if(step>0){go(step-1);}else{Navigator.maybePop(context);}}),
-        title:FittedBox(fit:BoxFit.scaleDown,child:Text(editing?"Edit bill #${widget.initialBill!['bill_no']}":'New rental bill')),
+        title:FittedBox(fit:BoxFit.scaleDown,child:ShopText(editing?"Edit bill #${widget.initialBill!['bill_no']}":'New rental bill')),
         actions:editing?[]:[
-          TextButton(onPressed:saving?null:()=>draft(false),child:const Text('Save draft')),
+          TextButton(onPressed:saving?null:()=>draft(false),child:const ShopText('Save draft')),
           IconButton(tooltip:'Load draft',onPressed:saving?null:()=>draft(true),icon:const Icon(Icons.restore))
         ]),
       bottomNavigationBar:SafeArea(top:false,child:Padding(padding:const EdgeInsets.fromLTRB(16,6,16,12),
@@ -520,7 +522,7 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
           const SizedBox(height:6),
           SizedBox(width:double.infinity,child:FilledButton.icon(
             onPressed:saving?null:(){if(step==3){_reviewAndSave();}else{go(step+1);}},
-            icon:const Icon(Icons.arrow_forward),label:Text(saving?'Saving…':
+            icon:const Icon(Icons.arrow_forward),label:ShopText(saving?'Saving…':
               ['Continue to materials','Continue to charges','Review bill',editing?'Review changes':'Create bill'][step])))
         ]))),
       body:Form(key:form,child:SingleChildScrollView(controller:scroll,padding:const EdgeInsets.fromLTRB(16,10,16,24),
@@ -528,7 +530,7 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
           Row(children:[for(int i=0;i<4;i++)Expanded(child:Container(height:5,margin:const EdgeInsets.symmetric(horizontal:3),
             decoration:BoxDecoration(color:i<=step?p.accent:p.border,borderRadius:BorderRadius.circular(4))))]),
           const SizedBox(height:12),
-          Text('Step ${step+1} of 4 · ${steps[step]}',style:Theme.of(context).textTheme.titleMedium),
+          ShopText(languages.mode(Output.app)==Lang.tamil?'${step+1} / 4 · ${tr(steps[step])}':'Step ${step+1} of 4 · ${steps[step]}',style:Theme.of(context).textTheme.titleMedium),
           const SizedBox(height:18),
           if(step==0)...[
           _section('Bill & customer','Identity and site details',
@@ -536,13 +538,13 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
               _space(_field('bill_no','Bill number',readOnly: editing,
                 icon: Icons.tag)),
               if(!editing)Align(alignment:Alignment.centerLeft,child:TextButton.icon(
-                icon:const Icon(Icons.person_search_outlined),label:const Text('Use existing customer'),
+                icon:const Icon(Icons.person_search_outlined),label:const ShopText('Use existing customer'),
                 onPressed:pickCustomer)),
               _space(_field('name','Customer name',icon: Icons.person_outline)),
               _space(_field('mobile','Mobile number',icon: Icons.call_outlined)),
               _field('place','Site / place',icon: Icons.location_on_outlined),
               if (editing) Padding(padding: const EdgeInsets.only(top: 9),
-                child: Text('Bill number stays fixed so its payment history remains linked.',
+                child: ShopText('Bill number stays fixed so its payment history remains linked.',
                   style: Theme.of(context).textTheme.bodySmall)),
             ],blur: true),
           const SizedBox(height: 14),
@@ -558,14 +560,14 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
                 })),
               _cycleChoices(),
               if (hasHistory) Padding(padding: const EdgeInsets.only(top: 10),
-                child: Text('Date and cycle are locked after payment or material activity.',
+                child: ShopText('Date and cycle are locked after payment or material activity.',
                   style: Theme.of(context).textTheme.bodySmall)),
             ]),
           const SizedBox(height: 14),
 
           ]else if(step==1)...[
-            SegmentedButton<bool>(segments:const [ButtonSegment(value:false,label:Text('Equipment')),
-              ButtonSegment(value:true,label:Text('Wood & runner'))],selected:{wood},showSelectedIcon:false,
+            SegmentedButton<bool>(segments:const [ButtonSegment(value:false,label:ShopText('Equipment')),
+              ButtonSegment(value:true,label:ShopText('Wood & runner'))],selected:{wood},showSelectedIcon:false,
               onSelectionChanged:(v)=>setState(()=>wood=v.first)),
             const SizedBox(height:16),
             if(wood)...woodCatalog.map(timber) else ...materialCatalog.map(_materialRow),
@@ -574,7 +576,7 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
             trip('up','Outbound'),trip('down','Inbound'),
             GlassCard(padding: const EdgeInsets.all(14), child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Text('Handling', style: Theme.of(context).textTheme.titleMedium),
+                ShopText('Handling', style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 16),
                 Row(children: [
                   Expanded(child: _field('loading_charge','Loading ₹',number:true,decimal:true)),
@@ -582,11 +584,11 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
                   Expanded(child: _field('unloading_charge','Unloading ₹',number:true,decimal:true)),
                 ]),
                 const Divider(height: 32),
-                Text('Refundable deposit', style: Theme.of(context).textTheme.titleMedium),
+                ShopText('Refundable deposit', style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 16),
                 _field('advance_amount','Deposit ₹',number:true,decimal:true),
                 const SizedBox(height: 6),
-                Text('Kept separate from rent.', style: Theme.of(context).textTheme.bodySmall),
+                ShopText('Kept separate from rent.', style: Theme.of(context).textTheme.bodySmall),
               ])),
             const SizedBox(height:16),breakdown(),
           ]else ...[
@@ -682,7 +684,7 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
       if (mounted) Navigator.pop(context, true);
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not save bill: $error')));
+        SnackBar(content: ShopText('Could not save bill: $error')));
     } finally {
       if (mounted) setState(() => saving = false);
     }

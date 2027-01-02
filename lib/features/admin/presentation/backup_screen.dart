@@ -1,3 +1,4 @@
+import '../../../core/shop_language.dart';
 import '../domain/recovery.dart';
 import 'dart:convert';
 import 'dart:io';
@@ -24,7 +25,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
   void _show(String text) {
     if (!mounted) return;
     setState(() => message = text);
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: ShopText(text)));
   }
 
   Future<void> _export() async {
@@ -48,11 +49,11 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
   }
 
   Widget recoveryPanel(DailyRecovery recovery)=>ListenableBuilder(listenable:recovery,builder:(_,__)=>Card(child:Column(children:[
-    SwitchListTile(title:const Text('Daily recovery copies'),subtitle:const Text('While online with the app open. Keeps three days on this phone. Uninstalling removes them. Export a copy before restoring.'),
+    SwitchListTile(title:const ShopText('Daily recovery copies'),subtitle:const ShopText('While online with the app open. Keeps three days on this phone. Uninstalling removes them. Export a copy before restoring.'),
       value:recovery.enabled,onChanged:busy||recovery.running?null:(v)=>recovery.run(enable:v)),
     if(recovery.running)const LinearProgressIndicator(),
-    if(recovery.error!=null)ListTile(title:Text(recovery.error!),trailing:TextButton(onPressed:()=>recovery.run(),child:const Text('Retry'))),
-    for(final file in recovery.files)ListTile(leading:const Icon(Icons.restore),title:Text(file.uri.pathSegments.last.split('.').first),
+    if(recovery.error!=null)ListTile(title:ShopText(recovery.error!),trailing:TextButton(onPressed:()=>recovery.run(),child:const ShopText('Retry'))),
+    for(final file in recovery.files)ListTile(leading:const Icon(Icons.restore),title:ShopText(file.uri.pathSegments.last.split('.').first),
       trailing:TextButton(onPressed:busy?null:()async{
         try{
           final bytes=await file.readAsBytes();
@@ -60,7 +61,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
           if(!mounted||!await ref.read(authRepositoryProvider).isAdmin())return;
           await FilePicker.saveFile(fileName:'SA-${file.uri.pathSegments.last}',bytes:bytes);
         }catch(_){_show('Could not export this copy');}
-      },child:const Text('Export')))
+      },child:const ShopText('Export')))
   ])));
 
   Future<void> _import() async {
@@ -77,15 +78,15 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
       final count = stores.values.fold<int>(0, (total, rows) => total + rows.length);
       final approved = await showDialog<bool>(context: context, builder: (dialog) =>
         AlertDialog(
-          title: const Text('Restore backup file?'),
-          content: Text('File: ${file.name}\n\n$count records in '
+          title: const ShopText('Restore backup file?'),
+          content: ShopText('File: ${file.name}\n\n$count records in '
             '${stores.length} collections. Existing records in these collections '
             'will be replaced. Export a current backup first if you need it.'),
           actions: [
             TextButton(onPressed: () => Navigator.pop(dialog, false),
-              child: const Text('Cancel')),
+              child: const ShopText('Cancel')),
             FilledButton(onPressed: () => Navigator.pop(dialog, true),
-              child: const Text('Restore records')),
+              child: const ShopText('Restore records')),
           ]));
       if (approved != true) return;
       final repo=ref.read(billingRepositoryProvider);
@@ -117,13 +118,13 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
   }
 
   @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Backup & restore')),
+    appBar: AppBar(title: const ShopText('Backup & restore')),
     body: AppPageWidth(child: ListView(padding: const EdgeInsets.all(18),
       children: [
-        Text('Keep a copy of your business data',
+        ShopText('Keep a copy of your business data',
           style: Theme.of(context).textTheme.headlineMedium),
         const SizedBox(height: 10),
-        Text('Save a JSON backup file to your phone or cloud storage. '
+        ShopText('Save a JSON backup file to your phone or cloud storage. '
           'Select that file later to restore the same Firestore records.',
           style: Theme.of(context).textTheme.bodyMedium),
         const SizedBox(height: 22),
@@ -132,30 +133,30 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
 
         Card(child: Padding(padding: const EdgeInsets.all(18),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('Export file', style: Theme.of(context).textTheme.titleLarge),
+            ShopText('Export file', style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 8),
-            const Text('Includes rental and column box bills, customers, custom bills, slips, '
+            const ShopText('Includes rental and column box bills, customers, custom bills, slips, '
               'challans, inventory, stock adjustments, expenses and settings.'),
             const SizedBox(height: 16),
             FilledButton.icon(onPressed: busy ? null : _export,
               icon: const Icon(Icons.download_outlined),
-              label: const Text('Save backup file')),
+              label: const ShopText('Save backup file')),
           ]))),
         const SizedBox(height: 12),
         Card(child: Padding(padding: const EdgeInsets.all(18),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('Import file · Admin only', style: Theme.of(context).textTheme.titleLarge),
+            ShopText('Import file · Admin only', style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 8),
-            const Text('Choose a S.A Traders .json backup. The app checks '
+            const ShopText('Choose a S.A Traders .json backup. The app checks '
               'its records and shows a confirmation before replacing data.'),
             const SizedBox(height: 16),
             OutlinedButton.icon(onPressed: busy || ref.watch(isAdminProvider).asData?.value!=true ? null : _import,
               icon: const Icon(Icons.upload_file_outlined),
-              label: const Text('Choose backup file')),
+              label: const ShopText('Choose backup file')),
           ]))),
         if (busy) const Padding(padding: EdgeInsets.all(18),
           child: Center(child: CircularProgressIndicator())),
         if (message != null) Padding(padding: const EdgeInsets.only(top: 16),
-          child: Text(message!)),
+          child: ShopText(message!)),
       ])));
 }

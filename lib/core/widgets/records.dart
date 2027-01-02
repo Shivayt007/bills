@@ -1,3 +1,4 @@
+import '../shop_language.dart';
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
@@ -10,7 +11,7 @@ class RecordSearch extends StatelessWidget {
  TextField(decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'Name, mobile, site or bill',isDense:true),onChanged:(v)=>search(v.trim().toLowerCase())),
  const SizedBox(height:12),
  SizedBox(width:double.infinity,child:SegmentedButton<int>(showSelectedIcon:false,segments:const [
- ButtonSegment(value:0,label:Text('All')),ButtonSegment(value:1,label:Text('Due')),ButtonSegment(value:2,label:Text('Settled'))],
+ ButtonSegment(value:0,label:ShopText('All')),ButtonSegment(value:1,label:ShopText('Due')),ButtonSegment(value:2,label:ShopText('Settled'))],
  selected:{filter},onSelectionChanged:(s)=>change(s.first)))
  ]));
 }
@@ -24,15 +25,15 @@ class AccountRow extends StatelessWidget{
  return Material(color:p.surface,child:InkWell(onTap:tap,child:Container(
  decoration:BoxDecoration(border:Border(bottom:BorderSide(color:p.border))),
  padding:const EdgeInsets.symmetric(vertical:15,horizontal:12),child:Row(children:[
- CircleAvatar(radius:19,backgroundColor:p.accent.withAlpha(26),child:Text(name.trim().isEmpty?'?':name.trim().characters.first.toUpperCase(),style:TextStyle(color:p.accent,fontWeight:FontWeight.bold))),
+ CircleAvatar(radius:19,backgroundColor:p.accent.withAlpha(26),child:ShopText(name.trim().isEmpty?'?':name.trim().characters.first.toUpperCase(),style:TextStyle(color:p.accent,fontWeight:FontWeight.bold))),
  const SizedBox(width:10),
  Expanded(flex:6,child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
- Text(name,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:16,fontWeight:FontWeight.w700)),
- const SizedBox(height:4),Text(note,style:TextStyle(fontSize:12,color:p.muted))])),
+ ShopText(name,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:16,fontWeight:FontWeight.w700)),
+ const SizedBox(height:4),ShopText(note,style:TextStyle(fontSize:12,color:p.muted))])),
  const SizedBox(width:6),
  Expanded(flex:5,child:Column(crossAxisAlignment:CrossAxisAlignment.end,children:[
- FittedBox(fit:BoxFit.scaleDown,child:Text(amount,style:const TextStyle(fontSize:16,fontWeight:FontWeight.bold))),
- const SizedBox(height:4),Text(status,style:TextStyle(fontSize:12,color:settled?p.positive:p.danger,fontWeight:FontWeight.w600))])),
+ FittedBox(fit:BoxFit.scaleDown,child:ShopText(amount,style:const TextStyle(fontSize:16,fontWeight:FontWeight.bold))),
+ const SizedBox(height:4),ShopText(status,style:TextStyle(fontSize:12,color:settled?p.positive:p.danger,fontWeight:FontWeight.w600))])),
  Icon(Icons.chevron_right,size:18,color:p.muted)
  ]))));
  }
@@ -41,7 +42,7 @@ class DetailLine extends StatelessWidget{
  const DetailLine(this.label,this.value,{super.key});
  final String label,value;
  @override Widget build(BuildContext context)=>Padding(padding:const EdgeInsets.symmetric(vertical:10),child:Row(children:[
- Expanded(child:Text(label)),const SizedBox(width:8),Expanded(child:Text(value,textAlign:TextAlign.end,style:const TextStyle(fontWeight:FontWeight.bold)))]));
+ Expanded(child:ShopText(label)),const SizedBox(width:8),Expanded(child:ShopText(value,textAlign:TextAlign.end,style:const TextStyle(fontWeight:FontWeight.bold)))]));
 }
 class AccountAction extends StatelessWidget{
  const AccountAction(this.icon,this.label,this.tap,{super.key});
@@ -50,5 +51,5 @@ class AccountAction extends StatelessWidget{
  final VoidCallback tap;
  @override Widget build(BuildContext context)=>Expanded(child:InkWell(onTap:tap,child:Column(children:[
  CircleAvatar(radius:23,backgroundColor:AppPalette.of(context).accent.withAlpha(26),child:Icon(icon,color:AppPalette.of(context).accent)),
- const SizedBox(height:6),Text(label,textAlign:TextAlign.center,style:const TextStyle(fontWeight:FontWeight.w600,fontSize:12))])));
+ const SizedBox(height:6),ShopText(label,textAlign:TextAlign.center,style:const TextStyle(fontWeight:FontWeight.w600,fontSize:12))])));
 }

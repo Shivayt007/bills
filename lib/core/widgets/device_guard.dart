@@ -1,3 +1,4 @@
+import '../shop_language.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -25,8 +26,8 @@ class DeviceLockSetting extends StatelessWidget {
   Widget build(BuildContext context) => ValueListenableBuilder<bool>(
     valueListenable: _enabled,
     builder: (context, enabled, _) => SwitchListTile(
-      title: const Text('Lock on this device'),
-      subtitle: const Text('Biometrics or screen lock · Android 11+'),
+      title: const ShopText('Lock on this device'),
+      subtitle: const ShopText('Biometrics or screen lock · Android 11+'),
       value: enabled,
       onChanged: (value) async {
         if (await _authenticate()) {
@@ -34,7 +35,7 @@ class DeviceLockSetting extends StatelessWidget {
           if (await prefs.setBool(_key,value)) _enabled.value = value;
         } else if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('Unlock cancelled or unavailable. Check Android screen lock.')));
+            content: ShopText('Unlock cancelled or unavailable. Check Android screen lock.')));
         }
       },
     ),
@@ -92,12 +93,12 @@ class _GuardState extends State<DeviceGuard> with WidgetsBindingObserver {
   @override Widget build(BuildContext context)=>Stack(fit:StackFit.expand,children:[
     Offstage(offstage:locked,child:ExcludeFocus(excluding:locked,child:widget.child)),
     if(locked)Material(child:Center(child:ready?FilledButton.icon(
-      onPressed:unlock,icon:const Icon(Icons.lock_outline),label:const Text('Unlock S.A Traders'))
+      onPressed:unlock,icon:const Icon(Icons.lock_outline),label:const ShopText('Unlock S.A Traders'))
       :const CircularProgressIndicator())),
     if(!locked && offline)Positioned(top:0,left:0,right:0,child:IgnorePointer(
       child:SafeArea(child:Align(alignment:Alignment.topCenter,child:Material(
         color:Colors.amber.shade100,borderRadius:BorderRadius.circular(12),
         child:const Padding(padding:EdgeInsets.symmetric(horizontal:10,vertical:2),
-          child:Text('Offline · data may be outdated',style:TextStyle(fontSize:12,color:Colors.black87)))))))),
+          child:ShopText('Offline · data may be outdated',style:TextStyle(fontSize:12,color:Colors.black87)))))))),
   ]);
 }

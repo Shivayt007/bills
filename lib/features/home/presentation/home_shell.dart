@@ -1,3 +1,4 @@
+import '../../../core/shop_language.dart';
 import '../../receipts.dart';
 import 'package:flutter/services.dart';
 import '../../../core/widgets/device_guard.dart';
@@ -29,6 +30,7 @@ class _HomeShellState extends State<HomeShell> {
   void select(int destination) => setState(() => index = destination);
 
   @override Widget build(BuildContext context) {
+    LanguageUpdates.watch(context);
     final wide = MediaQuery.sizeOf(context).width >= 840;
     final screens = [HomeScreen(onNavigate: select,onCreate:()=>_chooseCreate(context)), const BillsScreen(),
       const CustomersScreen(), const InventoryScreen(), const MoreScreen()];
@@ -41,15 +43,15 @@ class _HomeShellState extends State<HomeShell> {
           labelType: NavigationRailLabelType.all, backgroundColor: AppPalette.of(context).surface,
           destinations: const [
             NavigationRailDestination(icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home), label: Text('Home')),
+              selectedIcon: Icon(Icons.home), label: ShopText('Home')),
             NavigationRailDestination(icon: Icon(Icons.receipt_long_outlined),
-              selectedIcon: Icon(Icons.receipt_long), label: Text('Bills')),
+              selectedIcon: Icon(Icons.receipt_long), label: ShopText('Bills')),
             NavigationRailDestination(icon: Icon(Icons.people_outline),
-              selectedIcon: Icon(Icons.people), label: Text('Customers')),
+              selectedIcon: Icon(Icons.people), label: ShopText('Customers')),
             NavigationRailDestination(icon: Icon(Icons.inventory_2_outlined),
-              selectedIcon: Icon(Icons.inventory_2), label: Text('Inventory')),
+              selectedIcon: Icon(Icons.inventory_2), label: ShopText('Inventory')),
             NavigationRailDestination(icon: Icon(Icons.grid_view_outlined),
-              selectedIcon: Icon(Icons.grid_view), label: Text('More')),
+              selectedIcon: Icon(Icons.grid_view), label: ShopText('More')),
           ]),
         VerticalDivider(width: 1, color: AppPalette.of(context).border),
         Expanded(child: Scaffold(body: pages, floatingActionButton: create)),
@@ -64,12 +66,12 @@ class _HomeShellState extends State<HomeShell> {
           select(i==3?2:i);
         },
         destinations:[
-          const NavigationDestination(icon:Icon(Icons.home_outlined),selectedIcon:Icon(Icons.home),label:'Home'),
-          const NavigationDestination(icon:Icon(Icons.receipt_long_outlined),label:'Bills'),
+          NavigationDestination(icon:Icon(Icons.home_outlined),selectedIcon:Icon(Icons.home),label:tr('Home')),
+          NavigationDestination(icon:Icon(Icons.receipt_long_outlined),label:tr('Bills')),
           NavigationDestination(icon:CircleAvatar(backgroundColor:Theme.of(context).colorScheme.primary,
-            child:Icon(Icons.add,color:Theme.of(context).colorScheme.onPrimary)),label:'Create'),
-          const NavigationDestination(icon:Icon(Icons.people_outline),label:'Customers'),
-          const NavigationDestination(icon:Icon(Icons.grid_view),label:'More'),
+            child:Icon(Icons.add,color:Theme.of(context).colorScheme.onPrimary)),label:tr('Create')),
+          NavigationDestination(icon:Icon(Icons.people_outline),label:tr('Customers')),
+          NavigationDestination(icon:Icon(Icons.grid_view),label:tr('More')),
         ]));
   }
 }
@@ -80,17 +82,17 @@ Future<void> _chooseCreate(BuildContext context) async {
       padding: const EdgeInsets.only(bottom: AppSpace.md),
       child: ListView(shrinkWrap:true,children: [
         ListTile(leading: const Icon(Icons.construction_outlined),
-          title: const Text('Rental bill'), subtitle: const Text('Cycle based material rent'),
+          title: const ShopText('Rental bill'), subtitle: const ShopText('Cycle based material rent'),
           onTap: () => Navigator.pop(sheet, 'rental')),
         ListTile(leading: const Icon(Icons.shopping_bag_outlined),
-          title: const Text('Custom shop bill'), subtitle: const Text('Materials and one time charges'),
+          title: const ShopText('Custom shop bill'), subtitle: const ShopText('Materials and one time charges'),
           onTap: () => Navigator.pop(sheet, 'custom')),
         ListTile(leading: const Icon(Icons.view_in_ar_outlined),
-          title: const Text('Column box bill'),
-          subtitle: const Text('Centring and sized column boxes by the day'),
+          title: const ShopText('Column box bill'),
+          subtitle: const ShopText('Centring and sized column boxes by the day'),
           onTap: () => Navigator.pop(sheet, 'column_box')),
         for(final action in [('Delivery slip',Icons.local_shipping_outlined),('Return slip',Icons.assignment_return_outlined),('Receive payment',Icons.payments_outlined)])
-          ListTile(leading:Icon(action.$2),title:Text(action.$1),onTap:()=>Navigator.pop(sheet,action.$1)),
+          ListTile(leading:Icon(action.$2),title:ShopText(action.$1),onTap:()=>Navigator.pop(sheet,action.$1)),
       ]))));
   if (type == null || !context.mounted) return;
   await Navigator.push(context, MaterialPageRoute(builder: (_) =>
@@ -104,13 +106,15 @@ Future<void> _chooseCreate(BuildContext context) async {
 class MoreScreen extends StatelessWidget {
   const MoreScreen({super.key});
   @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Workspace')),
+    appBar: AppBar(title: const ShopText('Workspace')),
     body: AppPageWidth(child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
       children: [
-        Text('TOOLS & RECORDS', style: Theme.of(context).textTheme.labelMedium?.copyWith(
+        _tile(context,'Language / மொழி','English · தமிழ்',Icons.translate,
+          ()=>_open(context,const LanguagePage())),
+        ShopText('TOOLS & RECORDS', style: Theme.of(context).textTheme.labelMedium?.copyWith(
           color: AppPalette.of(context).accent, letterSpacing: 1.3, fontWeight: FontWeight.w800)),
         const SizedBox(height: AppSpace.xs),
-        Text('Run the business', style: Theme.of(context).textTheme.headlineMedium),
+        ShopText('Run the business', style: Theme.of(context).textTheme.headlineMedium),
         const SectionTitle('Billing & finance'),
         _tile(context,'Payables','Money to give and paid history',Icons.outbox_outlined,
           ()=>_open(context,const PayablesScreen())),
@@ -154,7 +158,7 @@ class MoreScreen extends StatelessWidget {
             showAboutDialog(context: context, applicationName: 'S.A Traders TEST',
               applicationVersion: version);
           }),
-        Text('S.A Traders · Scaffolding & centring rentals', textAlign: TextAlign.center,
+        ShopText('S.A Traders · Scaffolding & centring rentals', textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.bodySmall),
       ])));
 
@@ -171,9 +175,9 @@ class MoreScreen extends StatelessWidget {
             child: Icon(icon, color: AppPalette.of(context).accent)),
           const SizedBox(width: AppSpace.sm),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: Theme.of(context).textTheme.titleMedium),
+            ShopText(title, style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: AppSpace.xxs),
-            Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
+            ShopText(subtitle, style: Theme.of(context).textTheme.bodySmall),
           ])),
           Icon(Icons.chevron_right, color: AppPalette.of(context).muted),
         ]))));
@@ -231,21 +235,21 @@ class _ReminderControlsState extends State<_ReminderControls> {
   }
   @override Widget build(BuildContext context) => Column(children: [
     Card(child: SwitchListTile(
-      title: const Text('Daily reminders'),
-      subtitle: const Text('Send a local notification for pending rental bills each day'),
+      title: const ShopText('Daily reminders'),
+      subtitle: const ShopText('Send a local notification for pending rental bills each day'),
       secondary: const Icon(Icons.alarm_outlined),
       value: enabled, onChanged: loading ? null : _setReminder)),
     const SizedBox(height: 8),
     Card(child: ListTile(
-      title: const Text('Payment detection'),
-      subtitle: Text(paymentAccess
+      title: const ShopText('Payment detection'),
+      subtitle: ShopText(paymentAccess
         ? 'Notification access enabled · review detected receipts in Alerts'
         : 'Allow access to bank and UPI payment notifications'),
       leading: const Icon(Icons.account_balance_wallet_outlined),
       trailing: OutlinedButton(onPressed: loading ? null : _manageAccess,
-        child: Text(paymentAccess ? 'Manage' : 'Enable')))),
+        child: ShopText(paymentAccess ? 'Manage' : 'Enable')))),
     if (error != null) Padding(padding: const EdgeInsets.all(8),
-      child: Text(error!, style: TextStyle(color: AppPalette.of(context).danger))),
+      child: ShopText(error!, style: TextStyle(color: AppPalette.of(context).danger))),
   ]);
 }
 
@@ -256,16 +260,16 @@ class _ThemeSelector extends StatelessWidget {
       Icon(Icons.brightness_6_outlined, color: AppPalette.of(context).accent),
       const SizedBox(width: 12),
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Appearance', style: Theme.of(context).textTheme.titleMedium),
-        Text('Choose system, light or dark', style: Theme.of(context).textTheme.bodySmall),
+        ShopText('Appearance', style: Theme.of(context).textTheme.titleMedium),
+        ShopText('Choose system, light or dark', style: Theme.of(context).textTheme.bodySmall),
       ])),
       ValueListenableBuilder<ThemeMode>(valueListenable: appThemeController,
         builder: (context, mode, _) => DropdownButton<ThemeMode>(
           value: mode, underline: const SizedBox.shrink(),
           items: const [
-            DropdownMenuItem(value: ThemeMode.system, child: Text('System')),
-            DropdownMenuItem(value: ThemeMode.light, child: Text('Light')),
-            DropdownMenuItem(value: ThemeMode.dark, child: Text('Dark')),
+            DropdownMenuItem(value: ThemeMode.system, child: ShopText('System')),
+            DropdownMenuItem(value: ThemeMode.light, child: ShopText('Light')),
+            DropdownMenuItem(value: ThemeMode.dark, child: ShopText('Dark')),
           ],
           onChanged: (next) { if (next != null) appThemeController.setMode(next); },
         )),

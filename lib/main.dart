@@ -1,3 +1,4 @@
+import "core/shop_language.dart";
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +11,7 @@ Future<void> main() async {
   await Future.wait<void>([
     Firebase.initializeApp().then<void>((_) {}),
     appThemeController.load(),
+    languages.load(),
   ]);
   runApp(const ProviderScope(child: SATradersApp()));
   WidgetsBinding.instance.addPostFrameCallback((_) async {

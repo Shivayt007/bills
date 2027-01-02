@@ -1,3 +1,4 @@
+import '../shop_language.dart';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'app_theme.dart';
@@ -60,7 +61,7 @@ class GlassPillButton extends StatelessWidget {
   @override Widget build(BuildContext context) {
     final content=Row(mainAxisSize:MainAxisSize.min,mainAxisAlignment:MainAxisAlignment.center,children:[
       if(icon!=null)...[Icon(icon,size:19),const SizedBox(width:8)],
-      Flexible(child:Text(label,maxLines:1,overflow:TextOverflow.ellipsis))]);
+      Flexible(child:ShopText(label,maxLines:1,overflow:TextOverflow.ellipsis))]);
     return secondary?OutlinedButton(onPressed:onPressed,child:content):FilledButton(onPressed:onPressed,child:content);
   }
 }
@@ -85,7 +86,7 @@ class GlassStatusChip extends StatelessWidget {
     return Container(padding:const EdgeInsets.symmetric(horizontal:10,vertical:6),
       decoration:BoxDecoration(color:background,borderRadius:BorderRadius.circular(99),
         border:Border.all(color:foreground.withValues(alpha:.25))),
-      child:Text(label,style:TextStyle(color:foreground,fontWeight:FontWeight.w800,fontSize:11)));
+      child:ShopText(label,style:TextStyle(color:foreground,fontWeight:FontWeight.w800,fontSize:11)));
   }
 }
 
@@ -120,10 +121,10 @@ class MidnightBalance extends StatelessWidget {
     child:CustomPaint(painter:const _BuildingLines(),child:Padding(
       padding:const EdgeInsets.all(20),
       child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-        Text(label,style:const TextStyle(color:Colors.white,fontSize:16,fontWeight:FontWeight.w600)),
+        ShopText(label,style:const TextStyle(color:Colors.white,fontSize:16,fontWeight:FontWeight.w600)),
         const SizedBox(height:5),
         FittedBox(alignment:Alignment.centerLeft,fit:BoxFit.scaleDown,
-          child:Text(amount,style:const TextStyle(fontSize:34,fontWeight:FontWeight.w700,
+          child:ShopText(amount,style:const TextStyle(fontSize:34,fontWeight:FontWeight.w700,
             color:Colors.white,letterSpacing:-1))),
         if(footer!=null)...[const SizedBox(height:14),footer!]
       ]))));

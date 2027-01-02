@@ -3,6 +3,30 @@ import '../lib/features/column_box/domain/column_box_bill.dart';
 import '../lib/features/column_box/presentation/column_box_invoice_screen.dart';
 
 void main() {
+  test('Column extras round trip, daily vs flat and invoice reconciliation',() async {
+    for(final daily in [true,false]){
+      final item=ColumnBoxItem.calculate(type:'column_box',width:12,depth:12,height:15,
+        qty:2,ratePerDay:500,days:3,extras:BoxExtras(shutters:8,rate:75,daily:daily,
+          height:15,charge:400,stagingDaily:!daily));
+      final sample=ColumnBoxBill.create(id:'CB-1',invoiceNo:'CB-1',createdAt:'2027-01-02T00:00:00Z',
+        customerName:'Sample',phone:'',place:'',days:3,transport:100,labourUp:0,
+        labourDown:0,advancePaid:50,items:[item]);
+      final saved=ColumnBoxBill.fromMap(sample.toMap());
+      expect(saved.itemsTotal,daily?5200:4800);
+      expect(saved.balanceDue,saved.itemsTotal+50);
+      expect(saved.invoiceRows.map((r)=>r.amount),[3000,daily?1800:600,daily?400:1200]);
+      expect(saved.markPaid().balanceDue,0);
+      expect((await buildColumnBoxPdf(saved)).length,greaterThan(1000));
+    }
+  });
+  test('Reject incomplete extras and preserve old totals',(){
+    expect(()=>const BoxExtras(shutters:3).validate(),throwsFormatException);
+    expect(()=>const BoxExtras(height:15).validate(),throwsFormatException);
+    final old=ColumnBoxItem.fromMap({'type':'column_box','qty':1,'ratePerDay':50,'amount':150});
+    expect(old.amount,150);
+    expect(old.extras.active,false);
+    expect(const BoxExtras(shutters:8,rate:75,height:15,charge:400).total(3),1000);
+  });
   final items=[
     ColumnBoxItem.calculate(type:'centring',qty:10,ratePerDay:65,days:30),
     ColumnBoxItem.calculate(type:'column_box',width:9,depth:12,height:10,

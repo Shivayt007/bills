@@ -1,3 +1,4 @@
+import '../../../core/shop_language.dart';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:pdf/pdf.dart';
@@ -110,7 +111,7 @@ class _StatementState extends State<BillMaterialStatement> {
     final choice=await showModalBottomSheet<String>(context:context,showDragHandle:true,
       builder:(sheet)=>SafeArea(child:Wrap(children:[
         for(final item in [('Share PDF',Icons.picture_as_pdf_outlined),('Share image',Icons.image_outlined),('Print',Icons.print_outlined)])
-          ListTile(leading:Icon(item.$2),title:Text(item.$1),onTap:()=>Navigator.pop(sheet,item.$1)),
+          ListTile(leading:Icon(item.$2),title:ShopText(item.$1),onTap:()=>Navigator.pop(sheet,item.$1)),
       ])));
     if(choice==null||!mounted)return;
     setState(()=>busy=true);
@@ -129,7 +130,7 @@ class _StatementState extends State<BillMaterialStatement> {
         await SharePlus.instance.share(ShareParams(files:files));
       }
     }catch(e){
-      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not export statement: $e')));
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:ShopText('Could not export statement: $e')));
     }finally{if(mounted)setState(()=>busy=false);}
   }
 
@@ -146,7 +147,7 @@ class _StatementState extends State<BillMaterialStatement> {
             children:[for(final e in row.asMap().entries)
               Builder(builder:(_){
                 final numeric=summary?e.key>0:e.key==row.length-1;
-                final cell=Text(e.value,textAlign:numeric?TextAlign.right:TextAlign.left,
+                final cell=ShopText(e.value,textAlign:numeric?TextAlign.right:TextAlign.left,
                   style:TextStyle(fontSize:row==header?13:14,
                     fontWeight:row==header||row==total||e.key==row.length-1?FontWeight.w700:FontWeight.w500,
                     color:row==header?p.muted:summary&&e.key==2?p.positive:p.ink));
@@ -165,8 +166,8 @@ class _StatementState extends State<BillMaterialStatement> {
       Container(padding:const EdgeInsets.all(16),
         decoration:BoxDecoration(color:const Color(0xff142d52),borderRadius:BorderRadius.circular(16)),
         child:Row(children:[
-          const Expanded(child:Text('Still at site',style:TextStyle(color:Colors.white,fontSize:16,fontWeight:FontWeight.w600))),
-          Flexible(child:FittedBox(fit:BoxFit.scaleDown,child:Text('${data.outside} pcs',
+          const Expanded(child:ShopText('Still at site',style:TextStyle(color:Colors.white,fontSize:16,fontWeight:FontWeight.w600))),
+          Flexible(child:FittedBox(fit:BoxFit.scaleDown,child:ShopText('${data.outside} pcs',
             style:const TextStyle(color:Colors.white,fontSize:24,fontWeight:FontWeight.bold)))),
         ])),
       const SizedBox(height:14),
@@ -180,16 +181,16 @@ class _StatementState extends State<BillMaterialStatement> {
               backgroundColor:returns==option?p.accent:p.subtle,
               foregroundColor:returns==option?Theme.of(context).colorScheme.onPrimary:p.ink),
             onPressed:()=>setState(()=>returns=option),
-            child:FittedBox(fit:BoxFit.scaleDown,child:Text(option?'Returns':'Deliveries'))))),
+            child:FittedBox(fit:BoxFit.scaleDown,child:ShopText(option?'Returns':'Deliveries'))))),
         ],
       ]),
       const SizedBox(height:10),
       if(rows.isEmpty)Padding(padding:const EdgeInsets.symmetric(vertical:16),
-        child:Text(returns?'No returns recorded':'No deliveries recorded',textAlign:TextAlign.center))
+        child:ShopText(returns?'No returns recorded':'No deliveries recorded',textAlign:TextAlign.center))
       else ClipRRect(borderRadius:BorderRadius.circular(12),child:grid(returns?MaterialReport.returnHead:MaterialReport.deliveryHead,rows)),
       const SizedBox(height:12),
       FilledButton.icon(onPressed:busy?null:()=>share(data),icon:const Icon(Icons.ios_share),
-        label:Text(busy?'Preparing…':'Share statement')),
+        label:ShopText(busy?'Preparing…':'Share statement')),
     ]);
   }
 }

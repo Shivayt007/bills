@@ -1,3 +1,4 @@
+import '../../../core/shop_language.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers.dart';
@@ -13,14 +14,14 @@ class _CustomBillLink extends ConsumerWidget {
   const _CustomBillLink({required this.id});
   final String id;
   @override Widget build(BuildContext context,WidgetRef ref)=>ref.watch(customBillLinkProvider(id)).when(
-    loading:()=>Scaffold(appBar:AppBar(title:Text('Custom bill #$id')),body:const Center(child:CircularProgressIndicator())),
-    error:(e,st)=>Scaffold(appBar:AppBar(),body:Center(child:TextButton(onPressed:()=>ref.invalidate(customBillLinkProvider(id)),child:const Text('Could not load bill. Retry')))),
-    data:(b)=>b==null?Scaffold(appBar:AppBar(),body:const Center(child:Text('Bill not found'))):CustomBillScreen(focusedBill:id,focusedData:b));
+    loading:()=>Scaffold(appBar:AppBar(title:ShopText('Custom bill #$id')),body:const Center(child:CircularProgressIndicator())),
+    error:(e,st)=>Scaffold(appBar:AppBar(),body:Center(child:TextButton(onPressed:()=>ref.invalidate(customBillLinkProvider(id)),child:const ShopText('Could not load bill. Retry')))),
+    data:(b)=>b==null?Scaffold(appBar:AppBar(),body:const Center(child:ShopText('Bill not found'))):CustomBillScreen(focusedBill:id,focusedData:b));
 }
 
 class ViewBillButton extends StatelessWidget {
   const ViewBillButton({super.key,required this.billNo,this.isCustom=false});
   final String billNo;
   final bool isCustom;
-  @override Widget build(BuildContext context)=>FilledButton.tonalIcon(onPressed:()=>openBill(context,billNo,isCustom:isCustom),icon:const Icon(Icons.receipt_long_outlined),label:const Text('View bill'));
+  @override Widget build(BuildContext context)=>FilledButton.tonalIcon(onPressed:()=>openBill(context,billNo,isCustom:isCustom),icon:const Icon(Icons.receipt_long_outlined),label:const ShopText('View bill'));
 }

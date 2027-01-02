@@ -1,3 +1,4 @@
+import '../../../core/shop_language.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../core/constants.dart';
@@ -117,59 +118,59 @@ class _PaymentFormState extends State<_PaymentForm> {
   @override Widget build(BuildContext context) => Column(children: [
     Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(widget.initial == null ? 'Record payment' : 'Edit payment',
+        ShopText(widget.initial == null ? 'Record payment' : 'Edit payment',
           style: Theme.of(context).textTheme.headlineMedium),
         const SizedBox(height: 4),
-        Text('Bill #${widget.bill['bill_no']} · ${widget.bill['name'] ?? 'Customer'}',
+        ShopText('Bill #${widget.bill['bill_no']} · ${widget.bill['name'] ?? 'Customer'}',
           style: Theme.of(context).textTheme.bodyMedium),
       ])),
     Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 20), children: [
       AppSurface(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('PENDING ON BILL', style: TextStyle(fontSize: 11,
+        ShopText('PENDING ON BILL', style: TextStyle(fontSize: 11,
           color: AppPalette.of(context).muted, fontWeight: FontWeight.w800, letterSpacing: 1)),
         const SizedBox(height: 5),
-        Text(moneyLabel(remaining), style: Theme.of(context).textTheme.headlineMedium),
+        ShopText(moneyLabel(remaining), style: Theme.of(context).textTheme.headlineMedium),
       ])),
       const SizedBox(height: 16),
       DropdownButtonFormField<Map>(initialValue: cycle, isExpanded: true,
-        decoration: const InputDecoration(labelText: 'Rental cycle'),
+        decoration: const InputDecoration(label:ShopText('Rental cycle')),
         items: widget.cycles.map((item) => DropdownMenuItem<Map>(value: item,
-          child: Text('Cycle #${item['index']} · ${displayDate(item['start_date'])}',
+          child: ShopText('Cycle #${item['index']} · ${displayDate(item['start_date'])}',
             overflow: TextOverflow.ellipsis))).toList(),
         onChanged: (value) => setState(() { cycle = value; error = null; })),
       const SizedBox(height: 12),
       TextField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        decoration: const InputDecoration(labelText: 'Amount received', prefixText: '₹ '),
+        decoration: const InputDecoration(label:ShopText('Amount received'), prefixText: '₹ '),
         onChanged: (_) => setState(() => error = null)),
       const SizedBox(height: 5),
-      Text('${moneyLabel(cycleRemaining)} available in selected cycle',
+      ShopText('${moneyLabel(cycleRemaining)} available in selected cycle',
         style: Theme.of(context).textTheme.bodySmall),
       const SizedBox(height: 8),
       Wrap(spacing: 8, children: [
-        ActionChip(label: const Text('Full cycle'), onPressed: cycleRemaining > 0 ? () => shortcut(1) : null),
-        ActionChip(label: const Text('Half cycle'), onPressed: cycleRemaining > 0 ? () => shortcut(.5) : null),
+        ActionChip(label: const ShopText('Full cycle'), onPressed: cycleRemaining > 0 ? () => shortcut(1) : null),
+        ActionChip(label: const ShopText('Half cycle'), onPressed: cycleRemaining > 0 ? () => shortcut(.5) : null),
       ]),
       const SizedBox(height: 12),
-      Text('Payment method', style: Theme.of(context).textTheme.titleMedium),
+      ShopText('Payment method', style: Theme.of(context).textTheme.titleMedium),
       const SizedBox(height: 8),
       Wrap(spacing: 8, children: ['Cash', 'UPI', 'Bank'].map((item) => ChoiceChip(
-        label: Text(item), selected: method == item,
+        label: ShopText(item), selected: method == item,
         onSelected: (_) => setState(() => method = item))).toList()),
       const SizedBox(height: 12),
       OutlinedButton.icon(onPressed: chooseDate, icon: const Icon(Icons.calendar_today_outlined),
-        label: Text('Payment date · ${displayDate(date)}')),
+        label: ShopText('Payment date · ${displayDate(date)}')),
       const SizedBox(height: 12),
       TextField(controller: note, maxLength: 500,
-        decoration: const InputDecoration(labelText: 'Note (optional)')),
+        decoration: const InputDecoration(label:ShopText('Note (optional)'))),
       if (error != null) Padding(padding: const EdgeInsets.only(bottom: 12),
-        child: Text(error!, style: TextStyle(color: AppPalette.of(context).danger))),
+        child: ShopText(error!, style: TextStyle(color: AppPalette.of(context).danger))),
     ])),
     SafeArea(top: false, child: Padding(padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
       child: Row(children: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(context), child: const ShopText('Cancel')),
         const SizedBox(width: 12),
         Expanded(child: FilledButton(onPressed: submit,
-          child: Text(widget.initial == null ? 'Save payment' : 'Save changes'))),
+          child: ShopText(widget.initial == null ? 'Save payment' : 'Save changes'))),
       ]))),
   ]);
 }
@@ -322,37 +323,37 @@ class _MaterialFormState extends State<_MaterialForm> {
     return Column(children: [
       Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(widget.initial == null
+          ShopText(widget.initial == null
             ? (widget.isReturn ? 'Return material' : 'Add material')
             : (widget.isReturn ? 'Edit return' : 'Edit addition'),
             style: Theme.of(context).textTheme.headlineMedium),
           const SizedBox(height: 4),
-          Text('Bill #${widget.bill['bill_no']} · ${widget.bill['name'] ?? 'Customer'}',
+          ShopText('Bill #${widget.bill['bill_no']} · ${widget.bill['name'] ?? 'Customer'}',
             style: Theme.of(context).textTheme.bodyMedium),
         ])),
       Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 20), children: [
         OutlinedButton.icon(onPressed: chooseDate, icon: const Icon(Icons.calendar_today_outlined),
-          label: Text('${widget.isReturn ? 'Return' : 'Addition'} date · ${displayDate(date)}')),
+          label: ShopText('${widget.isReturn ? 'Return' : 'Addition'} date · ${displayDate(date)}')),
         const SizedBox(height: 8),
         if (widget.isReturn && widget.otherBills.isNotEmpty) Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Text('Also checking ${widget.otherBills.length} other open bill(s) for this customer. Review the bill-by-bill split before saving.',
+          child: ShopText('Also checking ${widget.otherBills.length} other open bill(s) for this customer. Review the bill-by-bill split before saving.',
             style: Theme.of(context).textTheme.bodyMedium)),
         if(widget.isReturn&&widget.initial==null&&(materials.isNotEmpty||woods.isNotEmpty))
           Wrap(spacing:6,children:[
-            TextButton.icon(onPressed:()=>fillReturns(false),icon:const Icon(Icons.done_all),label:const Text('Fill this bill')),
-            if(widget.otherBills.isNotEmpty)TextButton(onPressed:()=>fillReturns(true),child:const Text('Fill all open bills'))
+            TextButton.icon(onPressed:()=>fillReturns(false),icon:const Icon(Icons.done_all),label:const ShopText('Fill this bill')),
+            if(widget.otherBills.isNotEmpty)TextButton(onPressed:()=>fillReturns(true),child:const ShopText('Fill all open bills'))
           ]),
         if (widget.isReturn && start != null) DropdownButtonFormField<int>(
           value: (effectiveCycle ?? cycle + 1).clamp(1, cycle + 1).toInt(),
           isExpanded: true,
-          decoration: const InputDecoration(labelText: 'Apply return from cycle',
+          decoration: const InputDecoration(label:ShopText('Apply return from cycle'),
             helperText: 'Choose any cycle. Earlier rent and due amounts will recalculate.'),
           items: [for (var i = 1; i <= cycle + 1; i++)
-            DropdownMenuItem(value: i, child: Text('Cycle #$i · ${displayDate(start.add(
+            DropdownMenuItem(value: i, child: ShopText('Cycle #$i · ${displayDate(start.add(
               Duration(days: (i - 1) * ((widget.bill['cycle_days'] as num?)?.toInt() ?? 30))))}'))],
           onChanged: (value) => setState(() => effectiveCycle = value)),
-        if (!widget.isReturn) Text('Changes apply from the next rental cycle after this date.',
+        if (!widget.isReturn) ShopText('Changes apply from the next rental cycle after this date.',
           style: Theme.of(context).textTheme.bodySmall),
         const SectionTitle('Materials'),
         if (materials.isEmpty && woods.isEmpty)
@@ -361,8 +362,8 @@ class _MaterialFormState extends State<_MaterialForm> {
         ...materials.map((spec) => Padding(padding: const EdgeInsets.only(bottom: 8),
           child: AppSurface(child: Row(children: [
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(spec.label, style: Theme.of(context).textTheme.titleMedium),
-              if (widget.isReturn) Text('${availableQty(spec.key)} across open bills',
+              ShopText(spec.label, style: Theme.of(context).textTheme.titleMedium),
+              if (widget.isReturn) ShopText('${availableQty(spec.key)} across open bills',
                 style: Theme.of(context).textTheme.bodySmall),
             ])),
             IconButton(tooltip: 'Remove one ${spec.label}',
@@ -403,17 +404,17 @@ class _MaterialFormState extends State<_MaterialForm> {
             onChanged: (_) => setState(() => error = null)))),
         const SectionTitle('Details'),
         TextField(controller: note, maxLines: 2,
-          decoration: const InputDecoration(labelText: 'Note (optional)'),
+          decoration: const InputDecoration(label:ShopText('Note (optional)')),
           onChanged: (_) => setState(() => error = null)),
         if (error != null) Padding(padding: const EdgeInsets.only(top: 12),
-          child: Text(error!, style: TextStyle(color: AppPalette.of(context).danger))),
+          child: ShopText(error!, style: TextStyle(color: AppPalette.of(context).danger))),
       ])),
       SafeArea(top: false, child: Padding(padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
         child: Row(children: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(context), child: const ShopText('Cancel')),
           const SizedBox(width: 12),
           Expanded(child: FilledButton(onPressed: submit,
-            child: Text(widget.initial != null ? 'Save changes' :
+            child: ShopText(widget.initial != null ? 'Save changes' :
               (widget.isReturn ? 'Save return' : 'Add material')))),
         ]))),
     ]);

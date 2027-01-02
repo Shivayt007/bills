@@ -1,3 +1,4 @@
+import '../../../core/shop_language.dart';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -53,7 +54,7 @@ class _CustomerMaterialStatementScreenState
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not share image: $error')));
+          SnackBar(content: ShopText('Could not share image: $error')));
       }
     } finally {
       if (mounted) setState(() => sharing = false);
@@ -67,11 +68,11 @@ class _CustomerMaterialStatementScreenState
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     if (source.hasError) {
-      return Scaffold(appBar: AppBar(title: const Text('Customer materials')),
+      return Scaffold(appBar: AppBar(title: const ShopText('Customer materials')),
         body: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Text('Could not load customer bills.'),
+          const ShopText('Could not load customer bills.'),
           TextButton(onPressed: () => ref.invalidate(billsProvider),
-            child: const Text('Retry')),
+            child: const ShopText('Retry')),
         ])));
     }
     final all = ref.watch(hydratedBillsProvider);
@@ -85,17 +86,17 @@ class _CustomerMaterialStatementScreenState
     final phone = '${widget.customerBill['mobile'] ?? ''}'.trim();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Customer materials')),
+      appBar: AppBar(title: const ShopText('Customer materials')),
       body: Column(children: [
         Expanded(child: SingleChildScrollView(
           child: Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(customer, style: Theme.of(context).textTheme.headlineMedium),
+              ShopText(customer, style: Theme.of(context).textTheme.headlineMedium),
               const SizedBox(height: 4),
-              Text('${rows.length} open bills · Current material balance',
+              ShopText('${rows.length} open bills · Current material balance',
                   style: Theme.of(context).textTheme.bodyMedium),
               const SizedBox(height: 14),
-              const Text('Swipe sideways to preview the full statement. '
+              const ShopText('Swipe sideways to preview the full statement. '
                   'The shared image includes every column.',
                   style: TextStyle(fontSize: 12)),
               const SizedBox(height: 12),
@@ -111,7 +112,7 @@ class _CustomerMaterialStatementScreenState
             child: FilledButton.icon(
               onPressed: sharing ? null : shareImage,
               icon: Icon(sharing ? Icons.hourglass_top : Icons.ios_share_outlined),
-              label: Text(sharing ? 'Preparing image…' : 'Share as photo'))))),
+              label: ShopText(sharing ? 'Preparing image…' : 'Share as photo'))))),
       ]),
     );
   }
@@ -138,7 +139,7 @@ class MaterialStatementPaper extends StatelessWidget {
       Alignment alignment = Alignment.centerLeft, Color color = ink}) =>
     SizedBox(width: width, child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 13),
-      child: Align(alignment: alignment, child: Text(text,
+      child: Align(alignment: alignment, child: ShopText(text,
         maxLines: 2, overflow: TextOverflow.ellipsis,
         style: TextStyle(color: color, fontSize: 13,
           fontWeight: bold ? FontWeight.w800 : FontWeight.w500)))));
@@ -172,26 +173,26 @@ class MaterialStatementPaper extends StatelessWidget {
           Container(width: 58, height: 58, alignment: Alignment.center,
             decoration: BoxDecoration(color: AppColors.teal,
               borderRadius: BorderRadius.circular(12)),
-            child: const Text('SA', style: TextStyle(color: Colors.white,
+            child: const ShopText('SA', style: TextStyle(color: Colors.white,
               fontSize: 22, fontWeight: FontWeight.w900))),
           const SizedBox(width: 14),
           const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(businessName, style: TextStyle(color: ink, fontSize: 25,
+              ShopText(businessName, style: TextStyle(color: ink, fontSize: 25,
                 fontWeight: FontWeight.w900)),
-              Text('SCAFFOLDING & CONSTRUCTION MATERIALS',
+              ShopText('SCAFFOLDING & CONSTRUCTION MATERIALS',
                 style: TextStyle(color: AppColors.teal, fontSize: 11,
                   fontWeight: FontWeight.w800, letterSpacing: 1)),
               SizedBox(height: 5),
-              Text('$businessAddress · Ph: $businessPhones',
+              ShopText('$businessAddress · Ph: $businessPhones',
                 style: TextStyle(color: muted, fontSize: 12)),
             ])),
           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            const Text('MATERIAL STATEMENT', style: TextStyle(
+            const ShopText('MATERIAL STATEMENT', style: TextStyle(
               color: AppColors.teal, fontWeight: FontWeight.w900,
               letterSpacing: 1.1, fontSize: 13)),
             const SizedBox(height: 8),
-            Text('As of ${displayDate(asOf)}',
+            ShopText('As of ${displayDate(asOf)}',
               style: const TextStyle(color: muted, fontSize: 12)),
           ]),
         ]),
@@ -199,17 +200,17 @@ class MaterialStatementPaper extends StatelessWidget {
         Container(height: 3, color: AppColors.teal),
         const SizedBox(height: 16),
         Row(children: [
-          const Text('CUSTOMER', style: TextStyle(color: muted,
+          const ShopText('CUSTOMER', style: TextStyle(color: muted,
             fontSize: 11, letterSpacing: 1, fontWeight: FontWeight.w800)),
           const SizedBox(width: 12),
-          Text(customer, style: const TextStyle(color: ink,
+          ShopText(customer, style: const TextStyle(color: ink,
             fontSize: 17, fontWeight: FontWeight.w800)),
           if (phone.isNotEmpty) ...[
             const SizedBox(width: 24),
-            Text('Mobile: $phone', style: const TextStyle(color: muted)),
+            ShopText('Mobile: $phone', style: const TextStyle(color: muted)),
           ],
           const Spacer(),
-          Text('${rows.length} open bills', style: const TextStyle(
+          ShopText('${rows.length} open bills', style: const TextStyle(
             color: AppColors.teal, fontWeight: FontWeight.w700)),
         ]),
         const SizedBox(height: 18),
@@ -224,14 +225,14 @@ class MaterialStatementPaper extends StatelessWidget {
             moneyLabel(rows[i].singleCycleRent)], alternate: i.isOdd),
         if (rows.isEmpty)
           const Padding(padding: EdgeInsets.all(16),
-            child: Text('No open rental bills for this customer.',
+            child: ShopText('No open rental bills for this customer.',
               style: TextStyle(color: muted))),
         Container(color: const Color(0xFFDDEFF4),
           child: Row(children: [
             SizedBox(width: widths[0] + widths[1] + widths[2],
               child: const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 10, vertical: 16),
-                child: Text('TOTAL MATERIAL PRESENT', style: TextStyle(
+                child: ShopText('TOTAL MATERIAL PRESENT', style: TextStyle(
                   color: ink, fontSize: 14, fontWeight: FontWeight.w900)))),
             for (var i = 0; i < materialCatalog.length; i++)
               _cell('${totals[materialCatalog[i].key]}', widths[i + 3],
@@ -240,7 +241,7 @@ class MaterialStatementPaper extends StatelessWidget {
               bold: true, alignment: Alignment.centerRight),
           ])),
         const SizedBox(height: 20),
-        const Text('Current non-wood quantities across open bills. Rent / cycle '
+        const ShopText('Current non-wood quantities across open bills. Rent / cycle '
           'is each bill’s active cycle rent (including wood where present), '
           'without transport, loading, unloading, payments or deposit.',
           style: TextStyle(color: muted, fontSize: 12)),
