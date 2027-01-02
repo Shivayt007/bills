@@ -72,7 +72,7 @@ class _CreateState extends ConsumerState<CreateColumnBoxBillScreen> {
 
   double _num(TextEditingController c) {
     final value=double.tryParse(c.text.trim())??0.0;
-    return value.isFinite && value.abs<1e15 ? value:0;
+    return value.isFinite && value.abs()<1e15 ? value:0;
   }
   int _qty(TextEditingController c) => int.tryParse(c.text.trim()) ?? 0;
   BoxExtras _extras(_BoxEntry b)=>BoxExtras(shutters:_qty(b.shutters),rate:_num(b.price),

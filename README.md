@@ -163,6 +163,8 @@ These are **proposed follow-ups, not shipped features or release promises**. Upd
 
 ## Documentation changelog
 
+- Corrected the numeric input check for Column Box live estimates.
+
 - 2027-01-02: Added per-size shutter and staging charges to Column Box entry, totals and invoices.
 
 - Bill → Materials shows one physical piece-count summary with totals and Returns / Deliveries buttons. Dated histories distinguish first and added deliveries, including timber sizes. Share statement exports the selected bill as PDF, image pages or print. All customer bills keeps the separate customer holdings view. No database, rent, setup or signing changes.
